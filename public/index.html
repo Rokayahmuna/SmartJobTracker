@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Job Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 antialiased min-h-screen">
+
+  <!-- ==================== 1. LOGIN PAGE ==================== -->
+  <div id="login-page" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full border border-slate-100">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-12 h-12 bg-indigo-600 text-white rounded-xl font-bold text-2xl mb-3 shadow-md shadow-indigo-200">
+          S
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900">Welcome Back</h1>
+        <p class="text-slate-500 text-sm mt-1">Sign in to Smart Job Tracker</p>
+      </div>
+
+      <div id="login-alert" class="hidden mb-4 p-3 rounded-lg text-sm bg-red-50 text-red-600 border border-red-100"></div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Email Address</label>
+          <input type="email" id="login-email" required placeholder="alex@example.com" class="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Password</label>
+            <a href="#" class="text-xs text-indigo-600 hover:underline">Forgot?</a>
+          </div>
+          <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+        </div>
+
+        <button type="submit" id="login-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md shadow-indigo-100 transition duration-200">
+          Log In
+        </button>
+      </form>
+
+      <div class="mt-6 text-center text-sm text-slate-600">
+        Don't have an account? 
+        <button onclick="navigateTo('signup-page')" class="text-indigo-600 font-semibold hover:underline">Sign Up</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. SIGNUP PAGE ==================== -->
+  <div id="signup-page" class="min-h-screen flex items-center justify-center p-4 hidden">
+    <div class="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full border border-slate-100">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-12 h-12 bg-indigo-600 text-white rounded-xl font-bold text-2xl mb-3 shadow-md shadow-indigo-200">
+          S
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900">Create an Account</h1>
+        <p class="text-slate-500 text-sm mt-1">Start tracking your job applications today</p>
+      </div>
+
+      <div id="signup-alert" class="hidden mb-4 p-3 rounded-lg text-sm bg-red-50 text-red-600 border border-red-100"></div>
+
+      <form onsubmit="handleSignup(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Full Name</label>
+          <input type="text" id="signup-name" required placeholder="Alex Morgan" class="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Email Address</label>
+          <input type="email" id="signup-email" required placeholder="alex@example.com" class="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Password</label>
+          <input type="password" id="signup-password" required placeholder="At least 6 characters" class="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+        </div>
+
+        <button type="submit" id="signup-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md shadow-indigo-100 transition duration-200">
+          Create Account
+        </button>
+      </form>
+
+      <div class="mt-6 text-center text-sm text-slate-600">
+        Already have an account? 
+        <button onclick="navigateTo('login-page')" class="text-indigo-600 font-semibold hover:underline">Log In</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. DASHBOARD PAGE ==================== -->
+  <div id="dashboard-page" class="min-h-screen flex flex-col hidden">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-9 h-9 bg-indigo-600 text-white rounded-lg flex items-center justify-center font-bold text-xl">
+            S
+          </div>
+          <span class="text-xl font-bold text-slate-900 tracking-tight">Smart Job Tracker</span>
+        </div>
+
+        <div class="flex items-center space-x-4">
+          <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center font-bold" id="user-avatar">
+              U
+            </div>
+            <span class="text-sm font-semibold text-slate-700 hidden sm:inline" id="user-name-display">User</span>
+          </div>
+          <button onclick="handleLogout()" class="text-sm px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg transition">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="bg-gradient-to-r from-indigo-900 to-indigo-700 rounded-2xl p-6 sm:p-8 text-white mb-8 shadow-lg">
+        <h2 class="text-2xl sm:text-3xl font-bold mb-2">Track & Manage Your Job Applications</h2>
+        <p class="text-indigo-200 text-sm mb-6">Discover software, design, and product roles or add existing applications.</p>
+        <div class="bg-white p-2 rounded-xl flex flex-col sm:flex-row gap-2 shadow-inner">
+          <input type="text" placeholder="Job title, keywords, or company..." class="flex-1 px-4 py-2.5 text-slate-800 rounded-lg focus:outline-none" />
+          <input type="text" placeholder="Location or 'Remote'" class="sm:w-48 px-4 py-2.5 text-slate-800 rounded-lg border-t sm:border-t-0 sm:border-l border-slate-200 focus:outline-none" />
+          <button class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-lg transition">Search</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000';
+
+    function navigateTo(pageId) {
+      document.getElementById('login-page').classList.add('hidden');
+      document.getElementById('signup-page').classList.add('hidden');
+      document.getElementById('dashboard-page').classList.add('hidden');
+
+      document.getElementById('login-alert').classList.add('hidden');
+      document.getElementById('signup-alert').classList.add('hidden');
+
+      document.getElementById(pageId).classList.remove('hidden');
+    }
+
+    function showAlert(elementId, message) {
+      const alertEl = document.getElementById(elementId);
+      alertEl.textContent = message;
+      alertEl.classList.remove('hidden');
+    }
+
+    function updateUserDisplay(name) {
+      const formattedName = name.charAt(0).toUpperCase() + name.slice(1);
+      document.getElementById('user-name-display').textContent = formattedName;
+      document.getElementById('user-avatar').textContent = formattedName.charAt(0);
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          showAlert('login-alert', data.error || 'Login failed');
+          return;
+        }
+
+        localStorage.setItem('token', data.token);
+        updateUserDisplay(data.user.name);
+        navigateTo('dashboard-page');
+      } catch (err) {
+        showAlert('login-alert', 'Server error. Please ensure your Express backend is running.');
+      }
+    }
+
+    async function handleSignup(event) {
+      event.preventDefault();
+      const name = document.getElementById('signup-name').value;
+      const email = document.getElementById('signup-email').value;
+      const password = document.getElementById('signup-password').value;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/signup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          showAlert('signup-alert', data.error || 'Signup failed');
+          return;
+        }
+
+        localStorage.setItem('token', data.token);
+        updateUserDisplay(data.user.name);
+        navigateTo('dashboard-page');
+      } catch (err) {
+        showAlert('signup-alert', 'Server error. Please ensure your Express backend is running.');
+      }
+    }
+
+    function handleLogout() {
+      localStorage.removeItem('token');
+      navigateTo('login-page');
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          const res = await fetch(`${API_BASE}/api/me`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            updateUserDisplay(data.user.name);
+            navigateTo('dashboard-page');
+          } else {
+            localStorage.removeItem('token');
+          }
+        } catch {
+          localStorage.removeItem('token');
+        }
+      }
+    });
+  </script>
+</body>
+</html>
