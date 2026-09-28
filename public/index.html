@@ -5,85 +5,103 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Smart Job Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: { DEFAULT: '#5B5CE2', dark: '#4A4BD1', light: '#EEEEFC' },
+            secondary: '#8B7CF6',
+            page: '#F8F9FC',
+            ink: '#1F2937',
+            success: '#22C55E',
+            warning: '#F59E0B'
+          }
+        }
+      }
+    };
+  </script>
+  <style type="text/tailwindcss">
+    @layer components {
+      .field-label { @apply block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1; }
+      .field-input { @apply w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition; }
+      .btn-primary { @apply py-3 px-6 bg-primary hover:bg-primary-dark disabled:opacity-60 text-white font-semibold rounded-lg shadow-md shadow-primary/20 transition duration-200; }
+      .btn-secondary { @apply py-2.5 px-4 bg-white border border-slate-300 hover:bg-page text-ink font-semibold rounded-lg transition; }
+      .card { @apply bg-white rounded-xl shadow-sm border border-slate-200; }
+      .logo { @apply inline-flex items-center justify-center bg-gradient-to-br from-primary to-secondary text-white font-bold shadow-md shadow-primary/20; }
+    }
+  </style>
 </head>
-<body class="bg-slate-50 font-sans text-slate-800 antialiased min-h-screen">
+<body class="bg-page font-sans text-ink antialiased min-h-screen">
 
   <!-- ==================== 1. LOGIN PAGE ==================== -->
   <div id="login-page" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full border border-slate-100">
+    <div class="card p-8 max-w-md w-full">
       <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-12 h-12 bg-indigo-600 text-white rounded-xl font-bold text-2xl mb-3 shadow-md shadow-indigo-200">
-          S
-        </div>
-        <h1 class="text-2xl font-bold text-slate-900">Welcome Back</h1>
+        <div class="logo w-14 h-14 rounded-2xl text-2xl mb-3">S</div>
+        <h1 class="text-2xl font-bold text-ink">Welcome Back</h1>
         <p class="text-slate-500 text-sm mt-1">Sign in to Smart Job Tracker</p>
       </div>
 
-      <div id="login-alert" class="hidden mb-4 p-3 rounded-lg text-sm bg-red-50 text-red-600 border border-red-100"></div>
+      <div id="login-alert" class="hidden mb-4 p-3 rounded-xl text-sm bg-red-50 text-red-700 border border-red-200"></div>
 
       <form onsubmit="handleLogin(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Email Address</label>
-          <input type="email" id="login-email" required placeholder="alex@example.com" class="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+          <label for="login-email" class="field-label">Email Address</label>
+          <input type="email" id="login-email" required placeholder="alex@example.com" class="field-input" />
         </div>
 
         <div>
           <div class="flex justify-between items-center mb-1">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Password</label>
-            <a href="#" class="text-xs text-indigo-600 hover:underline">Forgot?</a>
+            <label for="login-password" class="field-label mb-0">Password</label>
+            <a href="#" class="text-xs text-primary hover:underline">Forgot?</a>
           </div>
-          <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+          <input type="password" id="login-password" required placeholder="••••••••" class="field-input" />
         </div>
 
-        <button type="submit" id="login-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md shadow-indigo-100 transition duration-200">
-          Log In
-        </button>
+        <button type="submit" id="login-btn" class="btn-primary w-full">Log In</button>
       </form>
 
-      <div class="mt-6 text-center text-sm text-slate-600">
-        Don't have an account? 
-        <button onclick="navigateTo('signup-page')" class="text-indigo-600 font-semibold hover:underline">Sign Up</button>
+      <div class="mt-6 text-center text-sm text-slate-500">
+        Don't have an account?
+        <button onclick="navigateTo('signup-page')" class="text-primary font-semibold hover:underline">Sign Up</button>
       </div>
     </div>
   </div>
 
   <!-- ==================== 2. SIGNUP PAGE ==================== -->
   <div id="signup-page" class="min-h-screen flex items-center justify-center p-4 hidden">
-    <div class="bg-white p-8 rounded-2xl shadow-xl max-w-md w-full border border-slate-100">
+    <div class="card p-8 max-w-md w-full">
       <div class="text-center mb-6">
-        <div class="inline-flex items-center justify-center w-12 h-12 bg-indigo-600 text-white rounded-xl font-bold text-2xl mb-3 shadow-md shadow-indigo-200">
-          S
-        </div>
-        <h1 class="text-2xl font-bold text-slate-900">Create an Account</h1>
+        <div class="logo w-14 h-14 rounded-2xl text-2xl mb-3">S</div>
+        <h1 class="text-2xl font-bold text-ink">Create an Account</h1>
         <p class="text-slate-500 text-sm mt-1">Start tracking your job applications today</p>
       </div>
 
-      <div id="signup-alert" class="hidden mb-4 p-3 rounded-lg text-sm bg-red-50 text-red-600 border border-red-100"></div>
+      <div id="signup-alert" class="hidden mb-4 p-3 rounded-xl text-sm bg-red-50 text-red-700 border border-red-200"></div>
 
       <form onsubmit="handleSignup(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Full Name</label>
-          <input type="text" id="signup-name" required placeholder="Alex Morgan" class="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+          <label for="signup-name" class="field-label">Full Name</label>
+          <input type="text" id="signup-name" required placeholder="Alex Morgan" class="field-input" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Email Address</label>
-          <input type="email" id="signup-email" required placeholder="alex@example.com" class="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+          <label for="signup-email" class="field-label">Email Address</label>
+          <input type="email" id="signup-email" required placeholder="alex@example.com" class="field-input" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Password</label>
-          <input type="password" id="signup-password" required placeholder="At least 6 characters" class="w-full px-4 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+          <label for="signup-password" class="field-label">Password</label>
+          <input type="password" id="signup-password" required placeholder="At least 6 characters" class="field-input" />
         </div>
 
-        <button type="submit" id="signup-btn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md shadow-indigo-100 transition duration-200">
-          Create Account
-        </button>
+        <button type="submit" id="signup-btn" class="btn-primary w-full">Create Account</button>
       </form>
 
-      <div class="mt-6 text-center text-sm text-slate-600">
-        Already have an account? 
-        <button onclick="navigateTo('login-page')" class="text-indigo-600 font-semibold hover:underline">Log In</button>
+      <div class="mt-6 text-center text-sm text-slate-500">
+        Already have an account?
+        <button onclick="navigateTo('login-page')" class="text-primary font-semibold hover:underline">Log In</button>
       </div>
     </div>
   </div>
@@ -93,20 +111,16 @@
     <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <div class="flex items-center space-x-3">
-          <div class="w-9 h-9 bg-indigo-600 text-white rounded-lg flex items-center justify-center font-bold text-xl">
-            S
-          </div>
-          <span class="text-xl font-bold text-slate-900 tracking-tight">Smart Job Tracker</span>
+          <div class="logo w-9 h-9 rounded-xl text-xl">S</div>
+          <span class="text-xl font-bold tracking-tight text-ink">Smart Job Tracker</span>
         </div>
 
-        <div class="flex items-center space-x-4">
+        <div class="flex items-center space-x-3">
           <div class="flex items-center space-x-3">
-            <div class="w-9 h-9 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center font-bold" id="user-avatar">
-              U
-            </div>
-            <span class="text-sm font-semibold text-slate-700 hidden sm:inline" id="user-name-display">User</span>
+            <div class="w-9 h-9 bg-primary-light text-primary rounded-full flex items-center justify-center font-bold" id="user-avatar">U</div>
+            <span class="text-sm font-semibold text-ink hidden sm:inline" id="user-name-display">User</span>
           </div>
-          <button onclick="handleLogout()" class="text-sm px-3 py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg transition">
+          <button onclick="handleLogout()" class="text-sm px-3 py-1.5 border border-slate-300 hover:bg-page text-ink rounded-lg transition">
             Logout
           </button>
         </div>
@@ -114,14 +128,194 @@
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div class="bg-gradient-to-r from-indigo-900 to-indigo-700 rounded-2xl p-6 sm:p-8 text-white mb-8 shadow-lg">
-        <h2 class="text-2xl sm:text-3xl font-bold mb-2">Track & Manage Your Job Applications</h2>
-        <p class="text-indigo-200 text-sm mb-6">Discover software, design, and product roles or add existing applications.</p>
-        <div class="bg-white p-2 rounded-xl flex flex-col sm:flex-row gap-2 shadow-inner">
-          <input type="text" placeholder="Job title, keywords, or company..." class="flex-1 px-4 py-2.5 text-slate-800 rounded-lg focus:outline-none" />
-          <input type="text" placeholder="Location or 'Remote'" class="sm:w-48 px-4 py-2.5 text-slate-800 rounded-lg border-t sm:border-t-0 sm:border-l border-slate-200 focus:outline-none" />
-          <button class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 rounded-lg transition">Search</button>
+
+      <!-- ========== 3a. PROFILE VIEW (upload resume + preferences) ========== -->
+      <div id="profile-view" class="hidden">
+        <div class="bg-gradient-to-r from-primary to-secondary rounded-2xl p-6 sm:p-8 text-white mb-8 shadow-lg shadow-primary/20">
+          <h2 class="text-2xl sm:text-3xl font-bold mb-2" id="profile-view-title">Let's set up your job search</h2>
+          <p class="text-white/85 text-sm">Upload your resume and tell us what you're looking for. Then you can start tracking your applications.</p>
         </div>
+
+        <section class="card max-w-3xl mx-auto p-6 sm:p-8">
+          <div class="flex items-start justify-between gap-4 mb-6">
+            <div>
+              <h3 class="text-lg font-bold text-ink mb-1">Your Job Search Profile</h3>
+              <p class="text-slate-500 text-sm">Upload your resume and tell us what kind of role you're looking for.</p>
+            </div>
+            <button type="button" id="profile-back" onclick="showTrackerView()" class="btn-secondary text-sm whitespace-nowrap hidden">← Back to tracker</button>
+          </div>
+
+          <div id="profile-alert" class="hidden mb-4 p-3 rounded-xl text-sm border"></div>
+
+          <form id="profile-form" onsubmit="handleSaveProfile(event)" class="space-y-6">
+            <!-- Resume -->
+            <div>
+              <span class="field-label mb-2">Resume *</span>
+              <label for="profile-resume" class="flex flex-col items-center justify-center w-full px-4 py-7 border-2 border-dashed border-slate-300 bg-page rounded-xl cursor-pointer hover:border-primary hover:bg-primary-light transition text-center">
+                <svg class="w-8 h-8 text-primary mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                <span class="text-sm font-semibold text-primary">Click to choose a file</span>
+                <span class="text-xs text-slate-500 mt-1">PDF, DOC, or DOCX · up to 5 MB</span>
+                <span id="resume-selected" class="text-sm text-ink mt-2 hidden"></span>
+              </label>
+              <input type="file" id="profile-resume" accept=".pdf,.doc,.docx" class="sr-only" onchange="handleResumeSelected(event)" />
+              <div id="resume-current" class="hidden mt-2 text-sm text-slate-500">
+                Current resume: <span id="resume-current-name" class="font-medium text-ink"></span>
+                <button type="button" onclick="downloadResume()" class="ml-2 text-primary hover:underline">Download</button>
+                <div id="resume-text-status" class="text-xs mt-1"></div>
+              </div>
+            </div>
+
+            <!-- Role preferences -->
+            <div>
+              <label for="profile-role" class="field-label">Desired Role *</label>
+              <input type="text" id="profile-role" required placeholder="e.g. Frontend Developer, UX Designer" class="field-input" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="profile-job-type" class="field-label">Job Type</label>
+                <select id="profile-job-type" class="field-input">
+                  <option value="">Select...</option>
+                  <option>Full-time</option>
+                  <option>Part-time</option>
+                  <option>Contract</option>
+                  <option>Internship</option>
+                </select>
+              </div>
+              <div>
+                <label for="profile-work-mode" class="field-label">Work Mode</label>
+                <select id="profile-work-mode" class="field-input">
+                  <option value="">Select...</option>
+                  <option>Remote</option>
+                  <option>Hybrid</option>
+                  <option>On-site</option>
+                  <option>Open to any</option>
+                </select>
+              </div>
+              <div>
+                <label for="profile-experience" class="field-label">Experience</label>
+                <select id="profile-experience" class="field-input">
+                  <option value="">Select...</option>
+                  <option>Entry level</option>
+                  <option>Mid level</option>
+                  <option>Senior</option>
+                  <option>Lead / Manager</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="profile-location" class="field-label">Preferred Location</label>
+                <input type="text" id="profile-location" placeholder="Charlotte, NC" class="field-input" />
+              </div>
+              <div>
+                <label for="profile-salary" class="field-label">Desired Salary</label>
+                <input type="text" id="profile-salary" placeholder="$70k – $90k" class="field-input" />
+              </div>
+            </div>
+
+            <div>
+              <label for="profile-skills" class="field-label">Key Skills</label>
+              <textarea id="profile-skills" rows="3" placeholder="JavaScript, React, SQL, communication..." class="field-input"></textarea>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <span id="profile-updated" class="text-xs text-slate-400"></span>
+              <button type="submit" id="profile-btn" class="btn-primary sm:w-56">Save &amp; Continue</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <!-- ========== 3b. TRACKER VIEW (manage applications) ========== -->
+      <div id="tracker-view" class="hidden">
+        <!-- Hero with profile summary -->
+        <div class="bg-gradient-to-r from-primary to-secondary rounded-2xl p-6 sm:p-8 text-white mb-6 shadow-lg shadow-primary/20">
+          <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+            <div>
+              <p class="text-white/85 text-sm font-medium" id="tracker-greeting">Welcome back</p>
+              <h2 class="text-2xl sm:text-3xl font-bold mt-1">Track &amp; Manage Your Job Applications</h2>
+              <div id="profile-chips" class="flex flex-wrap gap-2 mt-4"></div>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <button onclick="downloadResume()" class="text-sm px-4 py-2 bg-white/15 hover:bg-white/25 border border-white/30 rounded-lg font-semibold transition">Download Resume</button>
+              <button onclick="showProfileView()" class="text-sm px-4 py-2 bg-white text-primary hover:bg-primary-light rounded-lg font-semibold shadow transition">Edit Profile</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats (click to filter) -->
+        <div id="stats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6"></div>
+
+        <!-- Toolbar -->
+        <div class="card p-3 flex flex-col sm:flex-row gap-2 mb-6">
+          <input type="text" id="app-search" oninput="renderTracker()" placeholder="Search by company, position, or location..." class="field-input flex-1" />
+          <button onclick="openApplicationForm()" class="btn-primary py-2.5 whitespace-nowrap">+ Add Application</button>
+        </div>
+
+        <!-- Add / Edit Application form -->
+        <section id="app-form-panel" class="card p-6 mb-6 hidden">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-ink" id="app-form-title">Add Job Application</h3>
+            <button type="button" onclick="closeApplicationForm()" class="text-slate-400 hover:text-ink text-2xl leading-none" aria-label="Close">×</button>
+          </div>
+
+          <div id="app-alert" class="hidden mb-4 p-3 rounded-xl text-sm border"></div>
+
+          <form id="app-form" onsubmit="handleSaveApplication(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label for="app-company" class="field-label">Company *</label>
+                <input type="text" id="app-company" required placeholder="Acme Corp" class="field-input" />
+              </div>
+              <div>
+                <label for="app-position" class="field-label">Position *</label>
+                <input type="text" id="app-position" required placeholder="Frontend Engineer" class="field-input" />
+              </div>
+              <div>
+                <label for="app-status" class="field-label">Status</label>
+                <select id="app-status" class="field-input">
+                  <option>Wishlist</option>
+                  <option selected>Applied</option>
+                  <option>Interviewing</option>
+                  <option>Offer</option>
+                  <option>Rejected</option>
+                </select>
+              </div>
+              <div>
+                <label for="app-location" class="field-label">Location</label>
+                <input type="text" id="app-location" placeholder="Remote" class="field-input" />
+              </div>
+              <div>
+                <label for="app-date" class="field-label">Date Applied</label>
+                <input type="date" id="app-date" class="field-input" />
+              </div>
+              <div>
+                <label for="app-salary" class="field-label">Salary</label>
+                <input type="text" id="app-salary" placeholder="$90k – $110k" class="field-input" />
+              </div>
+            </div>
+
+            <div>
+              <label for="app-url" class="field-label">Job Posting URL</label>
+              <input type="url" id="app-url" placeholder="https://..." class="field-input" />
+            </div>
+
+            <div>
+              <label for="app-notes" class="field-label">Notes</label>
+              <textarea id="app-notes" rows="2" placeholder="Recruiter name, next steps..." class="field-input"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeApplicationForm()" class="btn-secondary">Cancel</button>
+              <button type="submit" id="app-btn" class="btn-primary py-2.5">Save Application</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Applications list -->
+        <div id="app-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </div>
     </main>
   </div>
@@ -129,15 +323,32 @@
   <script>
     const API_BASE = 'http://localhost:3000';
 
-    function navigateTo(pageId) {
-      document.getElementById('login-page').classList.add('hidden');
-      document.getElementById('signup-page').classList.add('hidden');
-      document.getElementById('dashboard-page').classList.add('hidden');
+    const STATUSES = ['Wishlist', 'Applied', 'Interviewing', 'Offer', 'Rejected'];
+    const STATUS_STYLES = {
+      Wishlist:     { pill: 'bg-slate-100 text-slate-700',     bar: 'bg-slate-400',  number: 'text-slate-600' },
+      Applied:      { pill: 'bg-primary-light text-primary',   bar: 'bg-primary',    number: 'text-primary' },
+      Interviewing: { pill: 'bg-warning/15 text-amber-700',    bar: 'bg-warning',    number: 'text-warning' },
+      Offer:        { pill: 'bg-success/15 text-green-700',    bar: 'bg-success',    number: 'text-success' },
+      Rejected:     { pill: 'bg-red-100 text-red-700',         bar: 'bg-red-500',    number: 'text-red-500' }
+    };
 
-      document.getElementById('login-alert').classList.add('hidden');
-      document.getElementById('signup-alert').classList.add('hidden');
+    let currentUserName = '';
+    let currentProfile = null;
+    let hasSavedResume = false;
+    let applications = [];
+    let statusFilter = 'All';
+    let editingId = null;
 
-      document.getElementById(pageId).classList.remove('hidden');
+    // ==================== HELPERS ==================== //
+
+    function authHeaders(extra = {}) {
+      return { 'Authorization': `Bearer ${localStorage.getItem('token')}`, ...extra };
+    }
+
+    function escapeHtml(value) {
+      const div = document.createElement('div');
+      div.textContent = value == null ? '' : String(value);
+      return div.innerHTML;
     }
 
     function showAlert(elementId, message) {
@@ -146,11 +357,81 @@
       alertEl.classList.remove('hidden');
     }
 
+    function showStatusAlert(elementId, message, isError) {
+      const alertEl = document.getElementById(elementId);
+      alertEl.textContent = message;
+      alertEl.className = 'mb-4 p-3 rounded-lg text-sm border ' +
+        (isError ? 'bg-red-50 text-red-700 border-red-200' : 'bg-success/10 text-green-700 border-success/30');
+    }
+
+    // ==================== NAVIGATION ==================== //
+
+    function navigateTo(pageId) {
+      document.getElementById('login-page').classList.add('hidden');
+      document.getElementById('signup-page').classList.add('hidden');
+      document.getElementById('dashboard-page').classList.add('hidden');
+
+      document.getElementById('login-alert').classList.add('hidden');
+      document.getElementById('signup-alert').classList.add('hidden');
+      document.getElementById('profile-alert').classList.add('hidden');
+
+      document.getElementById(pageId).classList.remove('hidden');
+
+      if (pageId === 'dashboard-page') {
+        loadDashboard();
+      }
+    }
+
+    function showProfileView() {
+      document.getElementById('tracker-view').classList.add('hidden');
+      document.getElementById('profile-view').classList.remove('hidden');
+      document.getElementById('profile-alert').classList.add('hidden');
+      document.getElementById('profile-back').classList.toggle('hidden', !currentProfile);
+      document.getElementById('profile-view-title').textContent = currentProfile ? 'Update your job search profile' : "Let's set up your job search";
+      fillProfileForm(currentProfile);
+    }
+
+    function showTrackerView() {
+      document.getElementById('profile-view').classList.add('hidden');
+      document.getElementById('tracker-view').classList.remove('hidden');
+      renderProfileSummary();
+      renderTracker();
+    }
+
     function updateUserDisplay(name) {
       const formattedName = name.charAt(0).toUpperCase() + name.slice(1);
+      currentUserName = formattedName;
       document.getElementById('user-name-display').textContent = formattedName;
       document.getElementById('user-avatar').textContent = formattedName.charAt(0);
     }
+
+    // Shows the tracker if the user already has a profile, otherwise the profile form
+    async function loadDashboard() {
+      currentProfile = null;
+      applications = [];
+      statusFilter = 'All';
+      document.getElementById('app-search').value = '';
+      closeApplicationForm();
+
+      try {
+        const [profileRes, appsRes] = await Promise.all([
+          fetch(`${API_BASE}/api/profile`, { headers: authHeaders() }),
+          fetch(`${API_BASE}/api/applications`, { headers: authHeaders() })
+        ]);
+        if (profileRes.ok) currentProfile = (await profileRes.json()).profile;
+        if (appsRes.ok) applications = (await appsRes.json()).applications;
+      } catch {
+        // Fall through to the profile form if the server is unreachable
+      }
+
+      if (currentProfile) {
+        showTrackerView();
+      } else {
+        showProfileView();
+      }
+    }
+
+    // ==================== AUTH ==================== //
 
     async function handleLogin(event) {
       event.preventDefault();
@@ -211,6 +492,326 @@
       localStorage.removeItem('token');
       navigateTo('login-page');
     }
+
+    // ==================== PROFILE ==================== //
+
+    function handleResumeSelected(event) {
+      const file = event.target.files[0];
+      const label = document.getElementById('resume-selected');
+      label.textContent = file ? `Selected: ${file.name}` : '';
+      label.classList.toggle('hidden', !file);
+    }
+
+    function fillProfileForm(profile) {
+      document.getElementById('profile-form').reset();
+      document.getElementById('resume-selected').classList.add('hidden');
+      document.getElementById('profile-role').value = profile?.desired_role || '';
+      document.getElementById('profile-job-type').value = profile?.job_type || '';
+      document.getElementById('profile-work-mode').value = profile?.work_mode || '';
+      document.getElementById('profile-experience').value = profile?.experience_level || '';
+      document.getElementById('profile-location').value = profile?.preferred_location || '';
+      document.getElementById('profile-salary').value = profile?.desired_salary || '';
+      document.getElementById('profile-skills').value = profile?.skills || '';
+
+      hasSavedResume = Boolean(profile?.resume_filename);
+      document.getElementById('resume-current').classList.toggle('hidden', !hasSavedResume);
+      document.getElementById('resume-current-name').textContent = profile?.resume_filename || '';
+
+      const textStatus = document.getElementById('resume-text-status');
+      if (!profile?.resume_text_extracted) {
+        textStatus.className = 'text-xs mt-1 text-slate-500';
+        textStatus.textContent = 'Text extraction is available for PDF resumes.';
+      } else if (profile.resume_word_count === 0) {
+        textStatus.className = 'text-xs mt-1 text-amber-600';
+        textStatus.textContent = 'No text found in this PDF. It may be a scanned image.';
+      } else {
+        textStatus.className = 'text-xs mt-1 text-green-600';
+        textStatus.textContent = `✓ Resume text extracted (${profile.resume_word_count} words)`;
+      }
+      document.getElementById('profile-updated').textContent = profile?.updated_at ? `Last saved ${profile.updated_at}` : '';
+    }
+
+    async function handleSaveProfile(event) {
+      event.preventDefault();
+      const resumeFile = document.getElementById('profile-resume').files[0];
+
+      if (!resumeFile && !hasSavedResume) {
+        showStatusAlert('profile-alert', 'Please upload your resume.', true);
+        return;
+      }
+      if (resumeFile && resumeFile.size > 5 * 1024 * 1024) {
+        showStatusAlert('profile-alert', 'Resume must be 5 MB or smaller.', true);
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('desired_role', document.getElementById('profile-role').value);
+      formData.append('job_type', document.getElementById('profile-job-type').value);
+      formData.append('work_mode', document.getElementById('profile-work-mode').value);
+      formData.append('experience_level', document.getElementById('profile-experience').value);
+      formData.append('preferred_location', document.getElementById('profile-location').value);
+      formData.append('desired_salary', document.getElementById('profile-salary').value);
+      formData.append('skills', document.getElementById('profile-skills').value);
+      if (resumeFile) formData.append('resume', resumeFile);
+
+      const btn = document.getElementById('profile-btn');
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/api/profile`, {
+          method: 'POST',
+          headers: authHeaders(),
+          body: formData
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showStatusAlert('profile-alert', data.error || 'Could not save profile', true);
+          return;
+        }
+
+        currentProfile = data.profile;
+        fillProfileForm(currentProfile);
+        showTrackerView();
+      } catch {
+        showStatusAlert('profile-alert', 'Server error. Please ensure your Express backend is running.', true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function downloadResume() {
+      try {
+        const res = await fetch(`${API_BASE}/api/profile/resume`, { headers: authHeaders() });
+        if (!res.ok) {
+          alert('Could not download resume.');
+          return;
+        }
+        const url = URL.createObjectURL(await res.blob());
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = currentProfile?.resume_filename || 'resume';
+        a.click();
+        URL.revokeObjectURL(url);
+      } catch {
+        alert('Server error. Please ensure your Express backend is running.');
+      }
+    }
+
+    function renderProfileSummary() {
+      document.getElementById('tracker-greeting').textContent = `Welcome back, ${currentUserName || 'there'} · Looking for`;
+      const p = currentProfile || {};
+      const chips = [
+        p.desired_role,
+        p.job_type,
+        p.work_mode,
+        p.experience_level,
+        p.preferred_location,
+        p.desired_salary
+      ].filter(Boolean);
+      document.getElementById('profile-chips').innerHTML = chips
+        .map(chip => `<span class="px-3 py-1 rounded-md bg-white/15 border border-white/25 text-sm font-medium text-white">${escapeHtml(chip)}</span>`)
+        .join('');
+    }
+
+    // ==================== APPLICATIONS ==================== //
+
+    function setStatusFilter(status) {
+      statusFilter = status;
+      renderTracker();
+    }
+
+    function renderStats() {
+      const counts = { All: applications.length };
+      STATUSES.forEach(s => counts[s] = applications.filter(a => a.status === s).length);
+
+      const tiles = [{ key: 'All', label: 'Total', bar: 'bg-gradient-to-r from-primary to-secondary', number: 'text-ink' }]
+        .concat(STATUSES.map(s => ({ key: s, label: s === 'Offer' ? 'Offers' : s, ...STATUS_STYLES[s] })));
+
+      document.getElementById('stats').innerHTML = tiles.map(t => {
+        const active = statusFilter === t.key;
+        return `
+          <button onclick="setStatusFilter('${t.key}')"
+            class="relative overflow-hidden text-left p-4 pt-5 rounded-xl bg-white border transition hover:shadow-md ${active ? 'border-primary ring-2 ring-primary/20' : 'border-slate-200 hover:border-primary/40'}">
+            <span class="absolute inset-x-0 top-0 h-1 ${t.bar}"></span>
+            <div class="text-3xl font-bold ${t.number}">${counts[t.key]}</div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mt-1">${t.label}</div>
+          </button>`;
+      }).join('');
+    }
+
+    function renderTracker() {
+      renderStats();
+
+      const search = document.getElementById('app-search').value.trim().toLowerCase();
+      const visible = applications.filter(a =>
+        (statusFilter === 'All' || a.status === statusFilter) &&
+        (!search || [a.company, a.position, a.location].some(v => v && v.toLowerCase().includes(search)))
+      );
+
+      const list = document.getElementById('app-list');
+      if (!visible.length) {
+        const message = applications.length
+          ? 'No applications match your search or filter.'
+          : 'No applications yet. Click <b>+ Add Application</b> to start tracking your job search!';
+        list.innerHTML = `
+          <div class="md:col-span-2 card p-10 text-center">
+            
+            <p class="text-slate-500 text-sm">${message}</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = visible.map(app => {
+        const style = STATUS_STYLES[app.status] || STATUS_STYLES.Applied;
+        const meta = [
+          app.location,
+          app.salary,
+          app.date_applied && `Applied ${app.date_applied}`
+        ].filter(Boolean).map(escapeHtml).join('<span class="mx-1.5 text-slate-300">•</span>');
+        const statusOptions = STATUSES
+          .map(s => `<option ${s === app.status ? 'selected' : ''}>${s}</option>`).join('');
+
+        return `
+          <div class="card overflow-hidden flex">
+            <div class="w-1 ${style.bar}"></div>
+            <div class="flex-1 p-5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="font-bold text-ink truncate">${escapeHtml(app.position)}</div>
+                  <div class="text-sm font-medium text-slate-500 truncate">${escapeHtml(app.company)}</div>
+                </div>
+                <select onchange="changeStatus(${app.id}, this.value)" aria-label="Status"
+                  class="text-xs font-semibold px-2.5 py-1 rounded-full border-0 cursor-pointer focus:ring-2 focus:ring-primary/40 ${style.pill}">
+                  ${statusOptions}
+                </select>
+              </div>
+              ${meta ? `<div class="text-xs text-slate-500 mt-2">${meta}</div>` : ''}
+              ${app.notes ? `<p class="text-sm text-slate-600 mt-2 whitespace-pre-line">${escapeHtml(app.notes)}</p>` : ''}
+              <div class="flex items-center justify-between mt-4 pt-3 border-t border-slate-100">
+                ${app.job_url
+                  ? `<a href="${escapeHtml(app.job_url)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-primary hover:underline">View posting ↗</a>`
+                  : '<span></span>'}
+                <div class="flex gap-3 text-xs font-semibold">
+                  <button onclick="openApplicationForm(${app.id})" class="text-slate-500 hover:text-primary">Edit</button>
+                  <button onclick="deleteApplication(${app.id})" class="text-red-500 hover:text-red-700">Delete</button>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openApplicationForm(id) {
+      const app = id ? applications.find(a => a.id === id) : null;
+      editingId = app ? app.id : null;
+
+      document.getElementById('app-form').reset();
+      document.getElementById('app-alert').classList.add('hidden');
+      document.getElementById('app-form-title').textContent = app ? 'Edit Application' : 'Add Job Application';
+      document.getElementById('app-company').value = app?.company || '';
+      document.getElementById('app-position').value = app?.position || '';
+      document.getElementById('app-status').value = app?.status || 'Applied';
+      document.getElementById('app-location').value = app?.location || '';
+      document.getElementById('app-date').value = app?.date_applied || '';
+      document.getElementById('app-salary').value = app?.salary || '';
+      document.getElementById('app-url').value = app?.job_url || '';
+      document.getElementById('app-notes').value = app?.notes || '';
+
+      const panel = document.getElementById('app-form-panel');
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('app-company').focus({ preventScroll: true });
+    }
+
+    function closeApplicationForm() {
+      editingId = null;
+      document.getElementById('app-form-panel').classList.add('hidden');
+    }
+
+    async function handleSaveApplication(event) {
+      event.preventDefault();
+      const payload = {
+        company: document.getElementById('app-company').value,
+        position: document.getElementById('app-position').value,
+        status: document.getElementById('app-status').value,
+        location: document.getElementById('app-location').value,
+        date_applied: document.getElementById('app-date').value,
+        salary: document.getElementById('app-salary').value,
+        job_url: document.getElementById('app-url').value,
+        notes: document.getElementById('app-notes').value
+      };
+
+      const btn = document.getElementById('app-btn');
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/api/applications${editingId ? `/${editingId}` : ''}`, {
+          method: editingId ? 'PATCH' : 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showStatusAlert('app-alert', data.error || 'Could not save application', true);
+          return;
+        }
+
+        if (editingId) {
+          applications = applications.map(a => a.id === editingId ? data.application : a);
+        } else {
+          applications.unshift(data.application);
+        }
+        closeApplicationForm();
+        renderTracker();
+      } catch {
+        showStatusAlert('app-alert', 'Server error. Please ensure your Express backend is running.', true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function changeStatus(id, status) {
+      try {
+        const res = await fetch(`${API_BASE}/api/applications/${id}`, {
+          method: 'PATCH',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ status })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          applications = applications.map(a => a.id === id ? data.application : a);
+        } else {
+          alert(data.error || 'Could not update status');
+        }
+      } catch {
+        alert('Server error. Please ensure your Express backend is running.');
+      }
+      renderTracker();
+    }
+
+    async function deleteApplication(id) {
+      const app = applications.find(a => a.id === id);
+      if (!app || !confirm(`Delete ${app.position} at ${app.company}?`)) return;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/applications/${id}`, {
+          method: 'DELETE',
+          headers: authHeaders()
+        });
+        if (res.ok) {
+          applications = applications.filter(a => a.id !== id);
+          if (editingId === id) closeApplicationForm();
+          renderTracker();
+        } else {
+          const data = await res.json();
+          alert(data.error || 'Could not delete application');
+        }
+      } catch {
+        alert('Server error. Please ensure your Express backend is running.');
+      }
+    }
+
+    // ==================== STARTUP ==================== //
 
     window.addEventListener('DOMContentLoaded', async () => {
       const token = localStorage.getItem('token');
