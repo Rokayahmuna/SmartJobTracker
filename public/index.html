@@ -167,57 +167,16 @@
 
             <!-- Role preferences -->
             <div>
-              <label for="profile-role" class="field-label">Desired Role *</label>
-              <input type="text" id="profile-role" required placeholder="e.g. Frontend Developer, UX Designer" class="field-input" />
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label for="profile-job-type" class="field-label">Job Type</label>
-                <select id="profile-job-type" class="field-input">
-                  <option value="">Select...</option>
-                  <option>Full-time</option>
-                  <option>Part-time</option>
-                  <option>Contract</option>
-                  <option>Internship</option>
-                </select>
+              <label for="profile-role" class="field-label">Desired Roles *</label>
+              <div class="relative">
+                <input type="text" id="profile-role" placeholder="Start typing, e.g. Frontend Developer" class="field-input"
+                       autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="role-suggestions"
+                       aria-describedby="role-hint" />
+                <ul id="role-suggestions" role="listbox"
+                    class="hidden absolute z-20 left-0 right-0 mt-1 max-h-72 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg py-1"></ul>
               </div>
-              <div>
-                <label for="profile-work-mode" class="field-label">Work Mode</label>
-                <select id="profile-work-mode" class="field-input">
-                  <option value="">Select...</option>
-                  <option>Remote</option>
-                  <option>Hybrid</option>
-                  <option>On-site</option>
-                  <option>Open to any</option>
-                </select>
-              </div>
-              <div>
-                <label for="profile-experience" class="field-label">Experience</label>
-                <select id="profile-experience" class="field-input">
-                  <option value="">Select...</option>
-                  <option>Entry level</option>
-                  <option>Mid level</option>
-                  <option>Senior</option>
-                  <option>Lead / Manager</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label for="profile-location" class="field-label">Preferred Location</label>
-                <input type="text" id="profile-location" placeholder="Charlotte, NC" class="field-input" />
-              </div>
-              <div>
-                <label for="profile-salary" class="field-label">Desired Salary</label>
-                <input type="text" id="profile-salary" placeholder="$70k – $90k" class="field-input" />
-              </div>
-            </div>
-
-            <div>
-              <label for="profile-skills" class="field-label">Key Skills</label>
-              <textarea id="profile-skills" rows="3" placeholder="JavaScript, React, SQL, communication..." class="field-input"></textarea>
+              <p id="role-hint" class="text-xs text-slate-400 mt-1">Pick from the list or press Enter to add your own. Up to 10 roles.</p>
+              <div id="role-chips" class="flex flex-wrap gap-2 mt-2" aria-live="polite"></div>
             </div>
 
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -234,8 +193,7 @@
         <div class="bg-gradient-to-r from-primary to-secondary rounded-2xl p-6 sm:p-8 text-white mb-6 shadow-lg shadow-primary/20">
           <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
             <div>
-              <p class="text-white/85 text-sm font-medium" id="tracker-greeting">Welcome back</p>
-              <h2 class="text-2xl sm:text-3xl font-bold mt-1">Track &amp; Manage Your Job Applications</h2>
+              <h2 class="text-2xl sm:text-3xl font-bold">Track &amp; Manage Your Job Applications</h2>
               <div id="profile-chips" class="flex flex-wrap gap-2 mt-4"></div>
             </div>
             <div class="flex gap-2 shrink-0">
@@ -320,6 +278,7 @@
     </main>
   </div>
 
+  <script src="roles.js"></script>
   <script>
     const API_BASE = 'http://localhost:3000';
 
@@ -495,6 +454,202 @@
 
     // ==================== PROFILE ==================== //
 
+    // Typeahead for a text input. Free text is still allowed; suggestions only help.
+    // Ranking: whole title starts with the query, then every typed word starts a
+    // word in the title ("sr data" -> "Senior Data Analyst"), then plain substring.
+    // onSelect(title) replaces filling the input; exclude(title) hides an option.
+    function attachAutocomplete(input, list, options, { maxResults = 10, onSelect, exclude = () => false } = {}) {
+      const ALIASES = { sr: 'senior', jr: 'junior', mgr: 'manager', eng: 'engineer', dev: 'developer' };
+      const index = options.map(title => ({
+        title,
+        lower: title.toLowerCase(),
+        words: title.toLowerCase().split(/[\s/()&,.-]+/).filter(Boolean)
+      }));
+      let matches = [];
+      let active = -1;
+
+      const tokensOf = query => query.toLowerCase().split(/\s+/).filter(Boolean).map(token => ALIASES[token] || token);
+
+      function rank(query) {
+        const q = query.trim().toLowerCase();
+        if (!q) return [];
+        const tokens = tokensOf(q);
+        const scored = [];
+        for (const item of index) {
+          if (exclude(item.title)) continue;
+          let score;
+          if (item.lower.startsWith(q)) score = 0;
+          else if (tokens.every(token => item.words.some(word => word.startsWith(token)))) score = 1;
+          else if (item.lower.includes(q)) score = 2;
+          else continue;
+          scored.push({ item, score });
+        }
+        scored.sort((a, b) => a.score - b.score || a.item.title.length - b.item.title.length || a.item.title.localeCompare(b.item.title));
+        return scored.slice(0, maxResults).map(entry => entry.item.title);
+      }
+
+      // Bolds the parts of the title that match a typed word
+      function highlight(title, query) {
+        const lower = title.toLowerCase();
+        const marked = new Array(title.length).fill(false);
+        for (const token of [query.trim().toLowerCase(), ...tokensOf(query)]) {
+          if (!token) continue;
+          let at = lower.search(new RegExp(`(^|[\\s/(&,.-])${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+          if (at === -1) at = lower.indexOf(token);
+          else if (at > 0 || !lower.startsWith(token)) at += 1;
+          if (at >= 0) marked.fill(true, at, at + token.length);
+        }
+        let html = '';
+        let run = '';
+        let runMarked = marked[0];
+        const flush = () => { html += runMarked ? `<strong class="font-semibold text-ink">${escapeHtml(run)}</strong>` : escapeHtml(run); };
+        for (let i = 0; i < title.length; i++) {
+          if (marked[i] !== runMarked) { flush(); run = ''; runMarked = marked[i]; }
+          run += title[i];
+        }
+        flush();
+        return html;
+      }
+
+      function close() {
+        list.classList.add('hidden');
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+        active = -1;
+      }
+
+      function render() {
+        matches = rank(input.value);
+        active = -1;
+        if (!matches.length) return close();
+        list.innerHTML = matches.map((title, i) =>
+          `<li id="${list.id}-${i}" role="option" data-index="${i}" aria-selected="false"
+               class="px-4 py-2 text-sm text-slate-600 cursor-pointer hover:bg-primary-light">${highlight(title, input.value)}</li>`
+        ).join('');
+        list.classList.remove('hidden');
+        input.setAttribute('aria-expanded', 'true');
+      }
+
+      function setActive(i) {
+        const items = list.children;
+        if (items[active]) {
+          items[active].classList.remove('bg-primary-light');
+          items[active].setAttribute('aria-selected', 'false');
+        }
+        active = i;
+        if (items[active]) {
+          items[active].classList.add('bg-primary-light');
+          items[active].setAttribute('aria-selected', 'true');
+          items[active].scrollIntoView({ block: 'nearest' });
+          input.setAttribute('aria-activedescendant', items[active].id);
+        }
+      }
+
+      function choose(i) {
+        close();
+        if (onSelect) {
+          input.value = '';
+          onSelect(matches[i]);
+        } else {
+          input.value = matches[i];
+        }
+      }
+
+      input.addEventListener('input', render);
+      input.addEventListener('focus', () => { if (input.value.trim()) render(); });
+      input.addEventListener('blur', close);
+      input.addEventListener('keydown', (event) => {
+        const open = !list.classList.contains('hidden');
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          if (!open) render();
+          if (matches.length) setActive((active + 1) % matches.length);
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          if (open && matches.length) setActive((active - 1 + matches.length) % matches.length);
+        } else if (event.key === 'Enter' && open && active >= 0) {
+          event.preventDefault();
+          choose(active);
+        } else if (event.key === 'Escape' && open) {
+          event.preventDefault();
+          close();
+        }
+      });
+      // mousedown (not click) so the choice lands before the input's blur closes the list
+      list.addEventListener('mousedown', (event) => {
+        const item = event.target.closest('li[data-index]');
+        if (!item) return;
+        event.preventDefault();
+        choose(Number(item.dataset.index));
+      });
+    }
+
+    // ---- Desired roles: picked roles show as removable cards under the input ----
+    const MAX_ROLES = 10;
+    let selectedRoles = [];
+    const roleInput = document.getElementById('profile-role');
+
+    const hasRole = role => selectedRoles.some(r => r.toLowerCase() === role.toLowerCase());
+
+    function renderRoleChips() {
+      document.getElementById('role-chips').innerHTML = selectedRoles.map((role, i) => `
+        <span class="inline-flex items-center gap-1 pl-3 pr-1 py-1 rounded-md bg-primary-light text-primary text-sm font-medium">
+          ${escapeHtml(role)}
+          <button type="button" onclick="removeRole(${i})" aria-label="Remove ${escapeHtml(role)}"
+                  class="w-5 h-5 inline-flex items-center justify-center rounded text-primary/70 hover:bg-primary/15 hover:text-primary leading-none">&times;</button>
+        </span>`).join('');
+      roleInput.placeholder = selectedRoles.length ? 'Add another role...' : 'Start typing, e.g. Frontend Developer';
+    }
+
+    // Returns false (and explains why) if the role can't be added
+    function addRole(value) {
+      const role = value.trim().replace(/\s+/g, ' ');
+      if (!role) return false;
+      if (hasRole(role)) {
+        roleInput.value = '';
+        return true;
+      }
+      if (role.length > 100) {
+        showStatusAlert('profile-alert', 'Each role must be 100 characters or fewer.', true);
+        return false;
+      }
+      if (selectedRoles.length >= MAX_ROLES) {
+        showStatusAlert('profile-alert', `You can add up to ${MAX_ROLES} roles.`, true);
+        return false;
+      }
+      selectedRoles.push(role);
+      roleInput.value = '';
+      renderRoleChips();
+      return true;
+    }
+
+    function removeRole(index) {
+      selectedRoles.splice(index, 1);
+      renderRoleChips();
+      roleInput.focus();
+    }
+
+    function setRoles(roles) {
+      selectedRoles = [...(roles || [])];
+      renderRoleChips();
+    }
+
+    attachAutocomplete(roleInput, document.getElementById('role-suggestions'), window.JOB_ROLES || [], {
+      onSelect: addRole,
+      exclude: hasRole
+    });
+
+    // Runs after the autocomplete's own keydown, which handles Enter on a highlighted suggestion
+    roleInput.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented) return;
+      if (event.key === 'Enter' && roleInput.value.trim()) {
+        event.preventDefault();
+        addRole(roleInput.value);
+      } else if (event.key === 'Backspace' && !roleInput.value && selectedRoles.length) {
+        removeRole(selectedRoles.length - 1);
+      }
+    });
+
     function handleResumeSelected(event) {
       const file = event.target.files[0];
       const label = document.getElementById('resume-selected');
@@ -505,13 +660,7 @@
     function fillProfileForm(profile) {
       document.getElementById('profile-form').reset();
       document.getElementById('resume-selected').classList.add('hidden');
-      document.getElementById('profile-role').value = profile?.desired_role || '';
-      document.getElementById('profile-job-type').value = profile?.job_type || '';
-      document.getElementById('profile-work-mode').value = profile?.work_mode || '';
-      document.getElementById('profile-experience').value = profile?.experience_level || '';
-      document.getElementById('profile-location').value = profile?.preferred_location || '';
-      document.getElementById('profile-salary').value = profile?.desired_salary || '';
-      document.getElementById('profile-skills').value = profile?.skills || '';
+      setRoles(profile?.desired_roles);
 
       hasSavedResume = Boolean(profile?.resume_filename);
       document.getElementById('resume-current').classList.toggle('hidden', !hasSavedResume);
@@ -535,6 +684,13 @@
       event.preventDefault();
       const resumeFile = document.getElementById('profile-resume').files[0];
 
+      // A role typed but not yet added with Enter still counts
+      if (roleInput.value.trim() && !addRole(roleInput.value)) return;
+      if (!selectedRoles.length) {
+        showStatusAlert('profile-alert', 'Add at least one desired role.', true);
+        roleInput.focus();
+        return;
+      }
       if (!resumeFile && !hasSavedResume) {
         showStatusAlert('profile-alert', 'Please upload your resume.', true);
         return;
@@ -545,13 +701,7 @@
       }
 
       const formData = new FormData();
-      formData.append('desired_role', document.getElementById('profile-role').value);
-      formData.append('job_type', document.getElementById('profile-job-type').value);
-      formData.append('work_mode', document.getElementById('profile-work-mode').value);
-      formData.append('experience_level', document.getElementById('profile-experience').value);
-      formData.append('preferred_location', document.getElementById('profile-location').value);
-      formData.append('desired_salary', document.getElementById('profile-salary').value);
-      formData.append('skills', document.getElementById('profile-skills').value);
+      formData.append('desired_roles', JSON.stringify(selectedRoles));
       if (resumeFile) formData.append('resume', resumeFile);
 
       const btn = document.getElementById('profile-btn');
@@ -598,16 +748,8 @@
     }
 
     function renderProfileSummary() {
-      document.getElementById('tracker-greeting').textContent = `Welcome back, ${currentUserName || 'there'} · Looking for`;
       const p = currentProfile || {};
-      const chips = [
-        p.desired_role,
-        p.job_type,
-        p.work_mode,
-        p.experience_level,
-        p.preferred_location,
-        p.desired_salary
-      ].filter(Boolean);
+      const chips = p.desired_roles || [];
       document.getElementById('profile-chips').innerHTML = chips
         .map(chip => `<span class="px-3 py-1 rounded-md bg-white/15 border border-white/25 text-sm font-medium text-white">${escapeHtml(chip)}</span>`)
         .join('');
@@ -653,9 +795,15 @@
         const message = applications.length
           ? 'No applications match your search or filter.'
           : 'No applications yet. Click <b>+ Add Application</b> to start tracking your job search!';
+        // Placeholder only: job matching isn't built yet, so this spinner never finishes
+        const searching = applications.length ? '' : `
+            <div role="status" class="flex items-center justify-center gap-3 mb-4">
+              <span class="w-5 h-5 rounded-full border-2 border-primary/25 border-t-primary animate-spin" aria-hidden="true"></span>
+              <span class="text-sm font-medium text-primary">Searching for job matches...</span>
+            </div>`;
         list.innerHTML = `
           <div class="md:col-span-2 card p-10 text-center">
-            
+            ${searching}
             <p class="text-slate-500 text-sm">${message}</p>
           </div>`;
         return;

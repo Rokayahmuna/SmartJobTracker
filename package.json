@@ -4,10 +4,15 @@
   "description": "Smart Job Tracker authentication server",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node scripts/start.js",
+    "server": "node server.js",
+    "chroma": "node scripts/chroma-server.js",
+    "chroma:view": "node scripts/chroma-view.js"
   },
   "dependencies": {
+    "@chroma-core/default-embed": "^0.1.9",
     "bcryptjs": "^2.4.3",
+    "chromadb": "^3.5.0",
     "cors": "^2.8.5",
     "express": "^4.19.2",
     "jsonwebtoken": "^9.0.2",

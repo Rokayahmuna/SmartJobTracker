@@ -7,6 +7,8 @@ const fs = require('fs');
 const multer = require('multer');
 const { PdfReader } = require('pdfreader');
 const db = require('./database');
+const resumeStore = require('./resumeStore');
+const { syncResume, syncPendingResumes, searchResume } = require('./resumeSync');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -218,10 +220,56 @@ const extractResumeText = async (filePath) => {
 
 const countWords = (text) => (text ? text.split(/\s+/).filter(Boolean).length : 0);
 
+const MAX_DESIRED_ROLES = 10;
+const MAX_ROLE_LENGTH = 100;
+
+// profiles.desired_role holds a JSON array of roles. Profiles saved before
+// multiple roles were allowed hold a single plain-text role.
+const parseDesiredRoles = (value) => {
+  if (!value) return [];
+  try {
+    const roles = JSON.parse(value);
+    if (Array.isArray(roles)) return roles;
+  } catch (err) {
+    // Not JSON: an older single-role profile
+  }
+  return [value];
+};
+
+// Validates the desired_roles form field (a JSON array of strings).
+// Returns { roles } or { error }.
+const cleanDesiredRoles = (input) => {
+  let roles;
+  try {
+    roles = JSON.parse(input || '[]');
+  } catch (err) {
+    return { error: 'Invalid desired roles.' };
+  }
+  if (!Array.isArray(roles) || roles.some((role) => typeof role !== 'string')) {
+    return { error: 'Invalid desired roles.' };
+  }
+
+  const seen = new Set();
+  const unique = [];
+  for (const role of roles.map((r) => r.trim().replace(/\s+/g, ' ')).filter(Boolean)) {
+    if (!seen.has(role.toLowerCase())) {
+      seen.add(role.toLowerCase());
+      unique.push(role);
+    }
+  }
+  if (!unique.length) return { error: 'Add at least one desired role.' };
+  if (unique.length > MAX_DESIRED_ROLES) return { error: `You can add up to ${MAX_DESIRED_ROLES} desired roles.` };
+  if (unique.some((role) => role.length > MAX_ROLE_LENGTH)) {
+    return { error: `Each role must be ${MAX_ROLE_LENGTH} characters or fewer.` };
+  }
+  return { roles: unique };
+};
+
 // Strips server-only fields before sending a profile to the browser
 const publicProfile = (row) => {
   if (!row) return null;
-  const { resume_path, resume_text, ...profile } = row;
+  const { resume_path, resume_text, desired_role, ...profile } = row;
+  profile.desired_roles = parseDesiredRoles(desired_role);
   profile.resume_text_extracted = resume_text !== null && resume_text !== undefined;
   profile.resume_word_count = countWords(resume_text);
   return profile;
@@ -239,7 +287,7 @@ app.get('/api/profile', authenticateToken, (req, res) => {
 
 // 5. CREATE OR UPDATE PROFILE (with optional resume upload)
 app.post('/api/profile', authenticateToken, handleResumeUpload, (req, res) => {
-  const { desired_role, job_type, work_mode, experience_level, preferred_location, desired_salary, skills } = req.body;
+  const { desired_roles, job_type, work_mode, experience_level, preferred_location, desired_salary, skills } = req.body;
   const uploadedPath = req.file && req.file.path;
 
   const fail = (status, error) => {
@@ -247,8 +295,9 @@ app.post('/api/profile', authenticateToken, handleResumeUpload, (req, res) => {
     res.status(status).json({ error });
   };
 
-  if (!desired_role || !desired_role.trim()) {
-    return fail(400, 'Desired role is required.');
+  const { roles, error: rolesError } = cleanDesiredRoles(desired_roles);
+  if (rolesError) {
+    return fail(400, rolesError);
   }
   if (job_type && !JOB_TYPES.includes(job_type)) {
     return fail(400, 'Invalid job type.');
@@ -298,7 +347,7 @@ app.post('/api/profile', authenticateToken, handleResumeUpload, (req, res) => {
     `;
     const values = [
       req.user.id,
-      desired_role.trim(),
+      JSON.stringify(roles),
       clean(job_type),
       clean(work_mode),
       clean(experience_level),
@@ -310,13 +359,21 @@ app.post('/api/profile', authenticateToken, handleResumeUpload, (req, res) => {
       resumeText
     ];
 
-    db.run(query, values, (err) => {
+    db.run(query, values, async (err) => {
       if (err) {
         return fail(500, 'Database error occurred.');
       }
       // A new resume replaces the old one, so delete the old file
       if (req.file && existing && existing.resume_path) {
         removeFile(existing.resume_path);
+      }
+
+      // Rebuild the structured resume tables and ChromaDB embeddings. The profile
+      // itself is already saved, so a failure here is logged and retried at startup.
+      try {
+        await syncResume(req.user.id);
+      } catch (syncErr) {
+        console.error(`Resume sync failed for user ${req.user.id}:`, syncErr.message);
       }
 
       db.get(`SELECT * FROM profiles WHERE user_id = ?`, [req.user.id], (err, row) => {
@@ -355,25 +412,68 @@ app.get('/api/profile/resume-text', authenticateToken, (req, res) => {
   });
 });
 
+// 6c. GET STRUCTURED RESUME DATA (parsed from the resume, stored in SQLite)
+app.get('/api/resume', authenticateToken, async (req, res) => {
+  try {
+    const data = await resumeStore.getResumeData(req.user.id);
+    if (!data) {
+      return res.status(404).json({ error: 'No resume data yet. Save your profile first.' });
+    }
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Database error occurred.' });
+  }
+});
+
+// 6d. SEMANTIC SEARCH OVER CURRENT USER'S RESUME (ChromaDB, results joined to SQLite rows)
+app.get('/api/resume/search', authenticateToken, async (req, res) => {
+  const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 5, 1), 20);
+
+  if (!query) {
+    return res.status(400).json({ error: 'Search query (q) is required.' });
+  }
+  if (query.length > 500) {
+    return res.status(400).json({ error: 'Search query must be 500 characters or fewer.' });
+  }
+
+  try {
+    const results = await searchResume(req.user.id, query, limit);
+    res.json({ query, results });
+  } catch (err) {
+    console.error('Resume search failed:', err.message);
+    res.status(503).json({ error: 'Semantic search is unavailable. Make sure ChromaDB is running (npm run chroma).' });
+  }
+});
+
 // Extracts text for PDF resumes uploaded before text extraction existed
-const backfillResumeText = () => {
+const backfillResumeText = () => new Promise((resolve) => {
   const query = `SELECT user_id, resume_path FROM profiles WHERE resume_text IS NULL AND lower(resume_path) LIKE '%.pdf'`;
   db.all(query, async (err, rows) => {
-    if (err) return console.error('Resume text backfill failed:', err.message);
+    if (err) {
+      console.error('Resume text backfill failed:', err.message);
+      return resolve();
+    }
     let extracted = 0;
     for (const row of rows) {
       try {
         const text = await extractResumeText(row.resume_path);
-        db.run(`UPDATE profiles SET resume_text = ? WHERE user_id = ?`, [text, row.user_id]);
+        await new Promise((done, fail) => db.run(`UPDATE profiles SET resume_text = ? WHERE user_id = ?`,
+          [text, row.user_id], (updateErr) => (updateErr ? fail(updateErr) : done())));
+        await syncResume(row.user_id);
         extracted++;
       } catch (extractErr) {
         console.error(`Could not extract text for user ${row.user_id}:`, extractErr.message);
       }
     }
     if (extracted) console.log(`Extracted text from ${extracted} existing resume(s).`);
+    resolve();
   });
-};
-db.ready.then(backfillResumeText);
+});
+db.ready
+  .then(backfillResumeText)
+  .then(syncPendingResumes)
+  .catch((err) => console.error('Resume sync at startup failed:', err.message));
 
 // ==================== APPLICATION ROUTES ==================== //
 
