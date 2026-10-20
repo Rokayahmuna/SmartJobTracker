@@ -1,6 +1,6 @@
-// Starts ChromaDB (unless one is already running) and then the app server, so
-// resumes are indexed on upload. SQLite needs no server; it is just a file.
-// Ctrl+C stops both.
+// Starts ChromaDB (unless one is already running, or Chroma Cloud is set up
+// with CHROMA_API_KEY) and then the app server, so job matches can be searched.
+// SQLite needs no server; it is just a file. Ctrl+C stops both.
 const { spawn } = require('child_process');
 const path = require('path');
 
@@ -41,13 +41,15 @@ const waitForChroma = async () => {
 };
 
 const main = async () => {
-  if (await chromaIsUp()) {
+  if (process.env.CHROMA_API_KEY) {
+    console.log('Using Chroma Cloud.');
+  } else if (await chromaIsUp()) {
     console.log('ChromaDB is already running.');
   } else {
     console.log('Starting ChromaDB...');
     const chroma = run('scripts/chroma-server.js');
     chroma.on('exit', (code) => {
-      if (code) console.error(`ChromaDB exited with code ${code}; semantic search is off.`);
+      if (code) console.error(`ChromaDB exited with code ${code}; job matching is off.`);
     });
     if (!(await waitForChroma())) {
       console.warn('ChromaDB did not respond in time; starting the server anyway.');

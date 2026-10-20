@@ -29,6 +29,9 @@
       .btn-secondary { @apply py-2.5 px-4 bg-white border border-slate-300 hover:bg-page text-ink font-semibold rounded-lg transition; }
       .card { @apply bg-white rounded-xl shadow-sm border border-slate-200; }
       .logo { @apply inline-flex items-center justify-center bg-gradient-to-br from-primary to-secondary text-white font-bold shadow-md shadow-primary/20; }
+      .tab-btn { @apply flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold text-slate-500 hover:text-ink transition; }
+      .tab-btn[aria-selected="true"] { @apply bg-primary-light text-primary; }
+      .tab-count { @apply ml-1 text-xs font-bold opacity-70; }
     }
   </style>
 </head>
@@ -47,8 +50,8 @@
 
       <form onsubmit="handleLogin(event)" class="space-y-4">
         <div>
-          <label for="login-email" class="field-label">Email Address</label>
-          <input type="email" id="login-email" required placeholder="alex@example.com" class="field-input" />
+          <label for="login-username" class="field-label">Username</label>
+          <input type="text" id="login-username" required autocomplete="username" class="field-input" />
         </div>
 
         <div>
@@ -56,7 +59,7 @@
             <label for="login-password" class="field-label mb-0">Password</label>
             <a href="#" class="text-xs text-primary hover:underline">Forgot?</a>
           </div>
-          <input type="password" id="login-password" required placeholder="••••••••" class="field-input" />
+          <input type="password" id="login-password" required class="field-input" />
         </div>
 
         <button type="submit" id="login-btn" class="btn-primary w-full">Log In</button>
@@ -82,18 +85,15 @@
 
       <form onsubmit="handleSignup(event)" class="space-y-4">
         <div>
-          <label for="signup-name" class="field-label">Full Name</label>
-          <input type="text" id="signup-name" required placeholder="Alex Morgan" class="field-input" />
-        </div>
-
-        <div>
-          <label for="signup-email" class="field-label">Email Address</label>
-          <input type="email" id="signup-email" required placeholder="alex@example.com" class="field-input" />
+          <label for="signup-username" class="field-label">Username</label>
+          <input type="text" id="signup-username" required autocomplete="username" minlength="3" maxlength="30"
+                 pattern="[A-Za-z0-9_.\-]+" title="Letters, numbers, dots, dashes, or underscores"
+                 class="field-input" />
         </div>
 
         <div>
           <label for="signup-password" class="field-label">Password</label>
-          <input type="password" id="signup-password" required placeholder="At least 6 characters" class="field-input" />
+          <input type="password" id="signup-password" required class="field-input" />
         </div>
 
         <button type="submit" id="signup-btn" class="btn-primary w-full">Create Account</button>
@@ -151,16 +151,15 @@
             <!-- Resume -->
             <div>
               <span class="field-label mb-2">Resume *</span>
-              <label for="profile-resume" class="flex flex-col items-center justify-center w-full px-4 py-7 border-2 border-dashed border-slate-300 bg-page rounded-xl cursor-pointer hover:border-primary hover:bg-primary-light transition text-center">
+              <label for="profile-resume" id="resume-dropzone" class="flex flex-col items-center justify-center w-full px-4 py-7 border-2 border-dashed border-slate-300 bg-page rounded-xl cursor-pointer hover:border-primary hover:bg-primary-light transition text-center">
                 <svg class="w-8 h-8 text-primary mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
-                <span class="text-sm font-semibold text-primary">Click to choose a file</span>
-                <span class="text-xs text-slate-500 mt-1">PDF, DOC, or DOCX · up to 5 MB</span>
+                <span class="text-sm font-semibold text-primary">Click to choose a file or drag it here</span>
+                <span class="text-xs text-slate-500 mt-1">PDF · up to 5 MB</span>
                 <span id="resume-selected" class="text-sm text-ink mt-2 hidden"></span>
               </label>
-              <input type="file" id="profile-resume" accept=".pdf,.doc,.docx" class="sr-only" onchange="handleResumeSelected(event)" />
+              <input type="file" id="profile-resume" accept=".pdf" class="sr-only" onchange="handleResumeSelected(event)" />
               <div id="resume-current" class="hidden mt-2 text-sm text-slate-500">
                 Current resume: <span id="resume-current-name" class="font-medium text-ink"></span>
-                <button type="button" onclick="downloadResume()" class="ml-2 text-primary hover:underline">Download</button>
                 <div id="resume-text-status" class="text-xs mt-1"></div>
               </div>
             </div>
@@ -193,16 +192,45 @@
         <div class="bg-gradient-to-r from-primary to-secondary rounded-2xl p-6 sm:p-8 text-white mb-6 shadow-lg shadow-primary/20">
           <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
             <div>
-              <h2 class="text-2xl sm:text-3xl font-bold">Track &amp; Manage Your Job Applications</h2>
+              <h2 class="text-2xl sm:text-3xl font-bold">Find &amp; Track Your Next Job</h2>
+              <p class="text-white/85 text-sm mt-1">Jobs matched to your resume and desired roles:</p>
               <div id="profile-chips" class="flex flex-wrap gap-2 mt-4"></div>
             </div>
             <div class="flex gap-2 shrink-0">
-              <button onclick="downloadResume()" class="text-sm px-4 py-2 bg-white/15 hover:bg-white/25 border border-white/30 rounded-lg font-semibold transition">Download Resume</button>
               <button onclick="showProfileView()" class="text-sm px-4 py-2 bg-white text-primary hover:bg-primary-light rounded-lg font-semibold shadow transition">Edit Profile</button>
             </div>
           </div>
         </div>
 
+        <!-- Tabs -->
+        <div role="tablist" class="flex gap-1 p-1 mb-6 bg-white border border-slate-200 rounded-xl w-full sm:w-fit">
+          <button role="tab" id="tab-matches" aria-controls="matches-panel" onclick="showTab('matches')" class="tab-btn">
+            Job Matches <span id="tab-matches-count" class="tab-count"></span>
+          </button>
+          <button role="tab" id="tab-applications" aria-controls="applications-panel" onclick="showTab('applications')" class="tab-btn">
+            My Applications <span id="tab-applications-count" class="tab-count"></span>
+          </button>
+        </div>
+
+        <!-- ===== Job Matches (from ChromaDB) ===== -->
+        <div id="matches-panel" role="tabpanel" aria-labelledby="tab-matches">
+          <form onsubmit="handleJobSearch(event)" class="card p-3 flex flex-col sm:flex-row gap-2 mb-3">
+            <input type="search" id="job-search" placeholder="Search jobs by meaning, e.g. &quot;python data pipelines&quot;" class="field-input flex-1"
+                   oninput="if (!this.value.trim() && jobSearch) handleJobSearch(event)" />
+            <button type="submit" class="btn-primary py-2.5 whitespace-nowrap">Search Jobs</button>
+          </form>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4 text-sm">
+            <p id="matches-caption" class="text-slate-500"></p>
+            <button type="button" id="matches-reset" onclick="clearJobSearch()" class="hidden text-primary font-semibold hover:underline">← Back to my matches</button>
+          </div>
+          <div id="matches-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start"></div>
+          <p class="text-xs text-slate-400 text-center mt-6">
+            Job listings from <a href="https://www.themuse.com" target="_blank" rel="noopener noreferrer" class="underline hover:text-primary">The Muse</a>
+          </p>
+        </div>
+
+        <!-- ===== My Applications ===== -->
+        <div id="applications-panel" role="tabpanel" aria-labelledby="tab-applications" class="hidden">
         <!-- Stats (click to filter) -->
         <div id="stats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6"></div>
 
@@ -274,6 +302,7 @@
 
         <!-- Applications list -->
         <div id="app-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
       </div>
     </main>
   </div>
@@ -371,6 +400,12 @@
       statusFilter = 'All';
       document.getElementById('app-search').value = '';
       closeApplicationForm();
+      jobMatches = [];
+      jobSearch = '';
+      matchesState = 'idle';
+      expandedJobs.clear();
+      document.getElementById('job-search').value = '';
+      showTab('matches');
 
       try {
         const [profileRes, appsRes] = await Promise.all([
@@ -385,6 +420,7 @@
 
       if (currentProfile) {
         showTrackerView();
+        loadJobMatches();
       } else {
         showProfileView();
       }
@@ -394,14 +430,14 @@
 
     async function handleLogin(event) {
       event.preventDefault();
-      const email = document.getElementById('login-email').value;
+      const username = document.getElementById('login-username').value;
       const password = document.getElementById('login-password').value;
 
       try {
         const res = await fetch(`${API_BASE}/api/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password })
+          body: JSON.stringify({ username, password })
         });
 
         const data = await res.json();
@@ -412,7 +448,7 @@
         }
 
         localStorage.setItem('token', data.token);
-        updateUserDisplay(data.user.name);
+        updateUserDisplay(data.user.username);
         navigateTo('dashboard-page');
       } catch (err) {
         showAlert('login-alert', 'Server error. Please ensure your Express backend is running.');
@@ -421,15 +457,14 @@
 
     async function handleSignup(event) {
       event.preventDefault();
-      const name = document.getElementById('signup-name').value;
-      const email = document.getElementById('signup-email').value;
+      const username = document.getElementById('signup-username').value;
       const password = document.getElementById('signup-password').value;
 
       try {
         const res = await fetch(`${API_BASE}/api/signup`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, email, password })
+          body: JSON.stringify({ username, password })
         });
 
         const data = await res.json();
@@ -440,7 +475,7 @@
         }
 
         localStorage.setItem('token', data.token);
-        updateUserDisplay(data.user.name);
+        updateUserDisplay(data.user.username);
         navigateTo('dashboard-page');
       } catch (err) {
         showAlert('signup-alert', 'Server error. Please ensure your Express backend is running.');
@@ -657,6 +692,38 @@
       label.classList.toggle('hidden', !file);
     }
 
+    // Drag-and-drop onto the upload box puts the dropped PDF into the file input
+    const resumeDropzone = document.getElementById('resume-dropzone');
+    const DRAG_CLASSES = ['border-primary', 'bg-primary-light'];
+
+    ['dragenter', 'dragover'].forEach(type => resumeDropzone.addEventListener(type, (event) => {
+      event.preventDefault();
+      resumeDropzone.classList.add(...DRAG_CLASSES);
+    }));
+    resumeDropzone.addEventListener('dragleave', (event) => {
+      if (!resumeDropzone.contains(event.relatedTarget)) resumeDropzone.classList.remove(...DRAG_CLASSES);
+    });
+    resumeDropzone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      resumeDropzone.classList.remove(...DRAG_CLASSES);
+      const file = event.dataTransfer.files[0];
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.pdf')) {
+        showStatusAlert('profile-alert', 'Resume must be a PDF file.', true);
+        return;
+      }
+      const input = document.getElementById('profile-resume');
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change'));
+    });
+
+    // A file dropped anywhere else would make the browser open it and leave the page
+    ['dragover', 'drop'].forEach(type => window.addEventListener(type, (event) => {
+      if (!resumeDropzone.contains(event.target)) event.preventDefault();
+    }));
+
     function fillProfileForm(profile) {
       document.getElementById('profile-form').reset();
       document.getElementById('resume-selected').classList.add('hidden');
@@ -722,28 +789,16 @@
         currentProfile = data.profile;
         fillProfileForm(currentProfile);
         showTrackerView();
+        // New roles or resume mean new matches
+        document.getElementById('job-search').value = '';
+        jobSearch = '';
+        expandedJobs.clear();
+        showTab('matches');
+        loadJobMatches();
       } catch {
         showStatusAlert('profile-alert', 'Server error. Please ensure your Express backend is running.', true);
       } finally {
         btn.disabled = false;
-      }
-    }
-
-    async function downloadResume() {
-      try {
-        const res = await fetch(`${API_BASE}/api/profile/resume`, { headers: authHeaders() });
-        if (!res.ok) {
-          alert('Could not download resume.');
-          return;
-        }
-        const url = URL.createObjectURL(await res.blob());
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = currentProfile?.resume_filename || 'resume';
-        a.click();
-        URL.revokeObjectURL(url);
-      } catch {
-        alert('Server error. Please ensure your Express backend is running.');
       }
     }
 
@@ -783,6 +838,8 @@
 
     function renderTracker() {
       renderStats();
+      document.getElementById('tab-applications-count').textContent = applications.length || '';
+      renderJobMatches();  // "In your tracker" labels follow the applications list
 
       const search = document.getElementById('app-search').value.trim().toLowerCase();
       const visible = applications.filter(a =>
@@ -794,16 +851,9 @@
       if (!visible.length) {
         const message = applications.length
           ? 'No applications match your search or filter.'
-          : 'No applications yet. Click <b>+ Add Application</b> to start tracking your job search!';
-        // Placeholder only: job matching isn't built yet, so this spinner never finishes
-        const searching = applications.length ? '' : `
-            <div role="status" class="flex items-center justify-center gap-3 mb-4">
-              <span class="w-5 h-5 rounded-full border-2 border-primary/25 border-t-primary animate-spin" aria-hidden="true"></span>
-              <span class="text-sm font-medium text-primary">Searching for job matches...</span>
-            </div>`;
+          : 'No applications yet. Save a job from <b>Job Matches</b> or click <b>+ Add Application</b>.';
         list.innerHTML = `
           <div class="md:col-span-2 card p-10 text-center">
-            ${searching}
             <p class="text-slate-500 text-sm">${message}</p>
           </div>`;
         return;
@@ -959,6 +1009,191 @@
       }
     }
 
+    // ==================== JOB MATCHES ==================== //
+
+    let activeTab = 'matches';
+    let jobMatches = [];
+    let jobSearch = '';
+    let matchesState = 'idle';   // idle | loading | ready | error
+    let matchesError = '';
+    let jobTotal = 0;
+    let matchesRequest = 0;
+    const expandedJobs = new Set();
+
+    function showTab(tab) {
+      activeTab = tab;
+      ['matches', 'applications'].forEach(name => {
+        document.getElementById(`tab-${name}`).setAttribute('aria-selected', String(name === tab));
+        document.getElementById(`${name}-panel`).classList.toggle('hidden', name !== tab);
+      });
+    }
+
+    // Loads jobs matched to the profile, or to `jobSearch` when there is one.
+    // Only the latest request's answer is shown if several overlap.
+    async function loadJobMatches() {
+      const request = ++matchesRequest;
+      matchesState = 'loading';
+      renderJobMatches();
+
+      const params = new URLSearchParams({ limit: '30' });
+      if (jobSearch) params.set('q', jobSearch);
+      try {
+        const res = await fetch(`${API_BASE}/api/jobs/matches?${params}`, { headers: authHeaders() });
+        const data = await res.json();
+        if (request !== matchesRequest) return;
+        if (res.ok) {
+          jobMatches = data.jobs;
+          jobTotal = data.total;
+          matchesState = 'ready';
+        } else {
+          matchesState = 'error';
+          matchesError = data.error || 'Could not load job matches.';
+        }
+      } catch {
+        if (request !== matchesRequest) return;
+        matchesState = 'error';
+        matchesError = 'Server error. Please ensure your Express backend is running.';
+      }
+      renderJobMatches();
+    }
+
+    function handleJobSearch(event) {
+      event.preventDefault();
+      jobSearch = document.getElementById('job-search').value.trim();
+      expandedJobs.clear();
+      loadJobMatches();
+    }
+
+    function clearJobSearch() {
+      document.getElementById('job-search').value = '';
+      jobSearch = '';
+      expandedJobs.clear();
+      loadJobMatches();
+    }
+
+    // Buttons pass the job's index in jobMatches
+    function toggleJobDescription(index) {
+      const id = jobMatches[index].id;
+      if (expandedJobs.has(id)) expandedJobs.delete(id);
+      else expandedJobs.add(id);
+      renderJobMatches();
+    }
+
+    const isTracked = job => applications.some(a => a.job_url === job.url);
+
+    // "A; B; C; D" -> "A; B +2 more"
+    function shortLocation(location) {
+      const places = (location || '').split('; ').filter(Boolean);
+      return places.length > 2 ? `${places.slice(0, 2).join('; ')} +${places.length - 2} more` : places.join('; ');
+    }
+
+    function scoreStyle(score) {
+      if (score >= 55) return 'bg-success/15 text-green-700';
+      if (score >= 40) return 'bg-primary-light text-primary';
+      return 'bg-slate-100 text-slate-600';
+    }
+
+    function renderJobMatches() {
+      const list = document.getElementById('matches-list');
+      const caption = document.getElementById('matches-caption');
+      document.getElementById('matches-reset').classList.toggle('hidden', !jobSearch);
+      document.getElementById('tab-matches-count').textContent = matchesState === 'ready' && jobMatches.length ? jobMatches.length : '';
+
+      if (matchesState === 'loading' || matchesState === 'idle') {
+        caption.textContent = '';
+        list.innerHTML = `
+          <div class="md:col-span-2 card p-10" role="status">
+            <div class="flex items-center justify-center gap-3">
+              <span class="w-5 h-5 rounded-full border-2 border-primary/25 border-t-primary animate-spin" aria-hidden="true"></span>
+              <span class="text-sm font-medium text-primary">${jobSearch ? 'Searching jobs...' : 'Finding jobs that match your profile...'}</span>
+            </div>
+          </div>`;
+        return;
+      }
+      if (matchesState === 'error') {
+        caption.textContent = '';
+        list.innerHTML = `
+          <div class="md:col-span-2 card p-10 text-center">
+            <p class="text-red-600 text-sm font-medium">${escapeHtml(matchesError)}</p>
+            <button onclick="loadJobMatches()" class="btn-secondary text-sm mt-4">Try again</button>
+          </div>`;
+        return;
+      }
+      if (!jobMatches.length) {
+        caption.textContent = '';
+        list.innerHTML = `
+          <div class="md:col-span-2 card p-10 text-center">
+            <p class="text-slate-500 text-sm">${jobTotal
+              ? 'No jobs found. Try a different search.'
+              : 'No jobs loaded yet. The server fetches them automatically when it starts, so check back in a minute.'}</p>
+          </div>`;
+        return;
+      }
+
+      caption.innerHTML = jobSearch
+        ? `Best matches for <b class="text-ink">"${escapeHtml(jobSearch)}"</b> among ${jobTotal} jobs`
+        : `Top ${jobMatches.length} of ${jobTotal} jobs, ranked by how well they fit your resume and desired roles`;
+
+      list.innerHTML = jobMatches.map((job, index) => {
+        const tracked = isTracked(job);
+        const expanded = expandedJobs.has(job.id);
+        const meta = [job.level, shortLocation(job.location)]
+          .filter(Boolean).map(escapeHtml).join('<span class="mx-1.5 text-slate-300">•</span>');
+        return `
+          <div class="card p-5 flex flex-col">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="font-bold text-ink">${escapeHtml(job.title)}</div>
+                <div class="text-sm font-medium text-slate-500 truncate">${escapeHtml(job.company)}</div>
+              </div>
+              <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${scoreStyle(job.score)}" title="How closely this job matches, by meaning">${job.score}% match</span>
+            </div>
+            ${meta ? `<div class="text-xs text-slate-500 mt-2">${meta}</div>` : ''}
+            ${job.description ? `
+              <p class="text-sm text-slate-600 mt-3 whitespace-pre-line ${expanded ? '' : 'line-clamp-3'}">${escapeHtml(job.description)}</p>
+              <button onclick="toggleJobDescription(${index})" class="self-start text-xs font-semibold text-primary hover:underline mt-1">${expanded ? 'Show less' : 'Show more'}</button>` : ''}
+            <div class="flex items-center justify-between mt-auto pt-3 border-t border-slate-100 ${job.description ? 'mt-4' : ''}">
+              <a href="${escapeHtml(job.url)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-primary hover:underline">View posting ↗</a>
+              ${tracked
+                ? '<span class="text-xs font-semibold text-green-700">✓ In your tracker</span>'
+                : `<button onclick="saveJobToTracker(${index}, this)" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-dark disabled:opacity-60 transition">+ Save to tracker</button>`}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // Adds the job to the tracker as a Wishlist application
+    async function saveJobToTracker(index, button) {
+      const job = jobMatches[index];
+      if (!job || isTracked(job)) return;
+      button.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE}/api/applications`, {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            company: job.company,
+            position: job.title,
+            location: shortLocation(job.location),
+            status: 'Wishlist',
+            job_url: job.url,
+            notes: `Found in Job Matches (${job.score}% match).`
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'Could not save this job');
+          button.disabled = false;
+          return;
+        }
+        applications.unshift(data.application);
+        renderTracker();
+      } catch {
+        alert('Server error. Please ensure your Express backend is running.');
+        button.disabled = false;
+      }
+    }
+
     // ==================== STARTUP ==================== //
 
     window.addEventListener('DOMContentLoaded', async () => {
@@ -970,7 +1205,7 @@
           });
           if (res.ok) {
             const data = await res.json();
-            updateUserDisplay(data.user.name);
+            updateUserDisplay(data.user.username);
             navigateTo('dashboard-page');
           } else {
             localStorage.removeItem('token');

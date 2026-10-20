@@ -1,13 +1,15 @@
 {
   "name": "smart-job-tracker",
   "version": "1.0.0",
-  "description": "Smart Job Tracker authentication server",
+  "description": "Smart Job Tracker: AI job application assistant",
   "main": "server.js",
   "scripts": {
     "start": "node scripts/start.js",
     "server": "node server.js",
     "chroma": "node scripts/chroma-server.js",
-    "chroma:view": "node scripts/chroma-view.js"
+    "jobs:fetch": "node scripts/fetch-jobs.js",
+    "jobs:search": "node scripts/search-jobs.js",
+    "db:view": "node scripts/view-db.js"
   },
   "dependencies": {
     "@chroma-core/default-embed": "^0.1.9",
