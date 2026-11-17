@@ -49,10 +49,16 @@ const jobDocument = (job) => {
 };
 
 // Chroma metadata values must be strings, numbers, or booleans (no nulls)
-const jobMetadata = (job) => Object.fromEntries(
-  ['title', 'company', 'location', 'level', 'category', 'url', 'published_at', 'fetched_at', 'source']
-    .map((key) => [key, job[key] || ''])
-);
+// Each US state a job is in also gets a `st_XX: true` flag, because Chroma can't
+// search inside a list: that is what lets "Texas" find jobs in several states.
+const jobMetadata = (job) => ({
+  ...Object.fromEntries(
+    ['title', 'company', 'location', 'level', 'category', 'url', 'published_at', 'fetched_at', 'source',
+      'field', 'city', 'state', 'workplace', 'type']
+      .map((key) => [key, job[key] || ''])
+  ),
+  ...Object.fromEntries((job.states || []).map((state) => [`st_${state}`, true]))
+});
 
 // Inserts or updates jobs (by id), embedding each one. Returns how many were stored.
 const upsertJobs = async (jobs) => {
@@ -89,32 +95,70 @@ const lastFetchedAt = async () => {
 // Returns the jobs closest in meaning to `texts` (one search text or several,
 // e.g. one per desired role), best first. Each job gets a 0-100 match score
 // (cosine similarity) from whichever text it matched best.
-const searchJobs = async (texts, limit = 20) => {
+// Narrows a search to jobs in a field, a state, and/or a work type
+// (On-site / Hybrid / Remote); anything left out isn't filtered.
+const buildWhere = ({ field, state, workplace } = {}) => {
+  const clauses = [];
+  if (field) clauses.push({ field });
+  if (state && /^[A-Za-z]{2}$/.test(state)) clauses.push({ [`st_${state.toUpperCase()}`]: true });
+  if (workplace) clauses.push({ workplace });
+  if (!clauses.length) return undefined;
+  return clauses.length === 1 ? clauses[0] : { $and: clauses };
+};
+
+const searchJobs = async (texts, limit = 20, filters = {}) => {
   const queryTexts = (Array.isArray(texts) ? texts : [texts]).filter(Boolean);
   const collection = await getCollection();
   const total = await collection.count();
   if (!total || !queryTexts.length) return [];
 
+  const where = buildWhere(filters);
   const result = await collection.query({
     queryTexts,
     nResults: Math.min(limit, total),
+    ...(where && { where }),
     include: ['metadatas', 'documents', 'distances']
   });
 
   const best = new Map();
   result.ids.forEach((ids, q) => ids.forEach((id, i) => {
-    const score = Math.round(Math.max(0, 1 - result.distances[q][i]) * 100);
-    if (best.has(id) && best.get(id).score >= score) return;
+    const distance = result.distances[q][i];
+    const score = Math.round(Math.max(0, 1 - distance) * 100);
+    if (best.has(id) && best.get(id).distance <= distance) return;
     const document = result.documents[q][i] || '';
     best.set(id, {
       id,
       ...result.metadatas[q][i],
       // Drop the header lines repeated from the metadata, leaving the description
       description: document.split('\n\n').slice(1).join('\n\n'),
-      score
+      score,
+      distance: Math.round(distance * 1000) / 1000
     });
   }));
-  return [...best.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+  // Closest first: smallest cosine distance
+  return [...best.values()].sort((a, b) => a.distance - b.distance).slice(0, limit);
 };
 
-module.exports = { upsertJobs, removeJobsExcept, countJobs, lastFetchedAt, searchJobs };
+// What can be filtered on, with how many jobs each choice has:
+// { fields: [{ name, count }], states: [{ code, count }], workplaces: [{ name, count }] }
+const jobFacets = async () => {
+  const { metadatas } = await (await getCollection()).get({ include: ['metadatas'] });
+  const fields = new Map();
+  const states = new Map();
+  const workplaces = new Map();
+  const bump = (map, key) => key && map.set(key, (map.get(key) || 0) + 1);
+  for (const meta of metadatas) {
+    bump(fields, meta.field);
+    bump(workplaces, meta.workplace);
+    Object.keys(meta).filter((key) => key.startsWith('st_') && meta[key]).forEach((key) => bump(states, key.slice(3)));
+  }
+  const sorted = (map, label) => [...map.entries()].map(([name, count]) => ({ [label]: name, count }))
+    .sort((a, b) => b.count - a.count || String(a[label]).localeCompare(String(b[label])));
+  return {
+    fields: sorted(fields, 'name'),
+    states: sorted(states, 'code').sort((a, b) => a.code.localeCompare(b.code)),
+    workplaces: sorted(workplaces, 'name')
+  };
+};
+
+module.exports = { upsertJobs, removeJobsExcept, countJobs, lastFetchedAt, searchJobs, jobFacets };

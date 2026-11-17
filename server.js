@@ -7,7 +7,7 @@ const multer = require('multer');
 const { run, get, getDocument, updateDocument } = require('./database');
 const { parseResume } = require('./resumeParser');
 const { extractPdfText } = require('./pdfText');
-const { searchJobs, countJobs, lastFetchedAt } = require('./jobStore');
+const { searchJobs, countJobs, lastFetchedAt, jobFacets } = require('./jobStore');
 const { refreshJobs, isChromaUnreachable } = require('./jobFetcher');
 
 const app = express();
@@ -17,7 +17,12 @@ const JWT_SECRET = 'smart_job_tracker_secret_key_change_in_production';
 // Middleware
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+// The page is re-checked on every load, so browsers never run a stale copy after an update
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
 
 // Authentication Verification Middleware
 const authenticateToken = (req, res, next) => {
@@ -393,10 +398,24 @@ const matchQueries = (doc) => {
   return roles.map((role) => `${role}. ${background}`.trim());
 };
 
+// Reads ?field=, ?state= (two-letter) and ?workplace= (On-site | Hybrid | Remote)
+// filters from a request; anything missing or malformed is ignored
+const WORKPLACES = ['On-site', 'Hybrid', 'Remote'];
+const jobFilters = (query) => {
+  const text = (value) => (typeof value === 'string' ? value.trim().slice(0, 60) : '');
+  const state = text(query.state).toUpperCase();
+  const workplace = WORKPLACES.find((w) => w.toLowerCase() === text(query.workplace).toLowerCase());
+  return {
+    field: text(query.field) || undefined,
+    state: /^[A-Z]{2}$/.test(state) ? state : undefined,
+    workplace
+  };
+};
+
 // 11. GET JOBS MATCHED TO THE USER (or to ?q= search text), best match first
 app.get('/api/jobs/matches', authenticateToken, async (req, res) => {
   const search = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 200) : '';
-  const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), MAX_MATCHES);
+  const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), MAX_MATCHES);
 
   let doc;
   try {
@@ -412,8 +431,10 @@ app.get('/api/jobs/matches', authenticateToken, async (req, res) => {
   }
 
   try {
-    const jobs = await searchJobs(queries, limit);
-    res.json({ jobs, total: await countJobs() });
+    const jobs = await searchJobs(queries, limit, jobFilters(req.query));
+    // ?facets=1 also returns what can be filtered by (fields, states), with counts
+    const filters = req.query.facets ? await jobFacets() : undefined;
+    res.json({ jobs, total: await countJobs(), filters });
   } catch (err) {
     console.error('Job search failed:', err.message);
     res.status(503).json({ error: 'Job matching is unavailable. Make sure ChromaDB is running (npm start).' });
