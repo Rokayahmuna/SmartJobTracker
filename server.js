@@ -1,5 +1,12 @@
 const express = require('express');
 const path = require('path');
+
+// Loads secrets such as ANTHROPIC_API_KEY from .env (git-ignored), if present
+try {
+  process.loadEnvFile(path.join(__dirname, '.env'));
+} catch (err) {
+  // No .env file: LLM matching stays off and local fit scores are used
+}
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const cors = require('cors');
@@ -9,6 +16,9 @@ const { parseResume } = require('./resumeParser');
 const { extractPdfText } = require('./pdfText');
 const { searchJobs, countJobs, lastFetchedAt, jobFacets } = require('./jobStore');
 const { refreshJobs, isChromaUnreachable } = require('./jobFetcher');
+const { llmEnabled, rescoreJobs, needsInterpreting, interpretSearch } = require('./llmRank');
+const { FIELDS } = require('./jobFields');
+const { candidateProfile, scoreForCandidate } = require('./jobFit');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -17,6 +27,13 @@ const JWT_SECRET = 'smart_job_tracker_secret_key_change_in_production';
 // Middleware
 app.use(cors());
 app.use(express.json());
+// "/" is the public landing page; the app itself (login, matches, tracker) lives at "/app"
+const sendPage = (file) => (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(__dirname, 'public', file));
+};
+app.get('/', sendPage('landing.html'));
+app.get('/app', sendPage('index.html'));
 // The page is re-checked on every load, so browsers never run a stale copy after an update
 app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res, filePath) => {
@@ -380,7 +397,23 @@ app.delete('/api/applications/:id', authenticateToken, async (req, res) => {
 // Job postings live in ChromaDB (refreshed daily below, or by `npm run
 // jobs:fetch`); they are matched to the user by meaning, not keywords.
 
-const MAX_MATCHES = 50;
+const MAX_MATCHES = 300;
+// Only jobs scoring at least this match % are shown
+const MIN_MATCH_SCORE = 50;
+// How many embedding-nearest jobs Claude re-scores per request
+const LLM_CANDIDATES = 60;
+// How many embedding-nearest jobs are scored locally before the cutoff
+const SHORTLIST = 300;
+
+// Best score first, or by posting date (jobs with no date last)
+const sortJobs = (jobs, sort) => {
+  const dated = (direction) => (a, b) => {
+    if (!a.published_at || !b.published_at) return (a.published_at ? 0 : 1) - (b.published_at ? 0 : 1);
+    return direction * String(a.published_at).localeCompare(String(b.published_at)) || b.score - a.score;
+  };
+  const compare = sort === 'newest' ? dated(-1) : sort === 'oldest' ? dated(1) : (a, b) => b.score - a.score;
+  return [...jobs].sort(compare);
+};
 
 // One search text per desired role, each followed by the resume's skills and
 // recent job titles so jobs are ranked for this person, not just the role name.
@@ -405,10 +438,12 @@ const jobFilters = (query) => {
   const text = (value) => (typeof value === 'string' ? value.trim().slice(0, 60) : '');
   const state = text(query.state).toUpperCase();
   const workplace = WORKPLACES.find((w) => w.toLowerCase() === text(query.workplace).toLowerCase());
+  const sort = text(query.sort);
   return {
     field: text(query.field) || undefined,
     state: /^[A-Z]{2}$/.test(state) ? state : undefined,
-    workplace
+    workplace,
+    sort: sort === 'newest' || sort === 'oldest' ? sort : undefined
   };
 };
 
@@ -425,16 +460,78 @@ app.get('/api/jobs/matches', authenticateToken, async (req, res) => {
     return res.status(500).json({ error: 'Database error occurred.' });
   }
 
-  const queries = search ? [search] : matchQueries(doc);
+  // A keyword search keeps ranking by the profile and only narrows to jobs
+  // whose text contains the keywords
+  const profileQueries = matchQueries(doc);
+  const queries = profileQueries.length ? profileQueries : (search ? [search] : []);
   if (!queries.length) {
     return res.status(400).json({ error: 'Save your profile first so we can match jobs to you.' });
   }
 
   try {
-    const jobs = await searchJobs(queries, limit, jobFilters(req.query));
+    // No jobs stored yet (fresh install or reset): fetch them now, so the page's
+    // spinner stays up until there is something to match against
+    if (!(await countJobs())) {
+      try {
+        await refreshJobsOnce();
+      } catch (fetchErr) {
+        console.error('Fetching jobs for a first search failed:', fetchErr.message);
+      }
+    }
+
+    const { sort, ...searchFilters } = jobFilters(req.query);
+    const candidate = candidateProfile(doc);
+
+    // A sentence ("remote data jobs in NC, no sales") is read by Claude into
+    // keywords + filters; one or two words are used as keywords directly.
+    // Filters picked in the dropdowns win over ones read from the sentence.
+    let keywords = search;
+    let exclude = [];
+    let interpreted;
+    if (search && llmEnabled() && needsInterpreting(search)) {
+      try {
+        interpreted = await interpretSearch(search, FIELDS);
+        keywords = interpreted.keywords;
+        exclude = interpreted.exclude;
+        // Keywords already pin down the kind of job, so the field is only used
+        // without them; remote jobs are often not tied to a state
+        const fromSentence = {
+          workplace: interpreted.workplace,
+          state: interpreted.workplace === 'Remote' ? '' : interpreted.state,
+          field: keywords.length ? '' : interpreted.field
+        };
+        for (const key of ['workplace', 'state', 'field']) {
+          if (!searchFilters[key] && fromSentence[key]) searchFilters[key] = fromSentence[key];
+        }
+        // The page shows only what was actually applied
+        interpreted = { ...interpreted, ...fromSentence };
+      } catch (llmErr) {
+        console.error('Reading the search with Claude failed, using it as keywords:', llmErr.message);
+      }
+    }
+
+    // 1. Embeddings shortlist the nearest jobs (containing the keywords, if any)
+    const nearest = await searchJobs(queries, SHORTLIST, { ...searchFilters, keywords, exclude });
+    // 2. Jobs more senior than the candidate are dropped; the rest get a 0-100 fit score
+    let scored = scoreForCandidate(nearest, candidate);
+    let ranked_by = 'fit';
+    // 3. With an API key, Claude re-judges the best of them (it reads level and skills too)
+    if (llmEnabled() && scored.length) {
+      try {
+        const top = [...scored].sort((a, b) => b.score - a.score).slice(0, LLM_CANDIDATES);
+        // Keyword searches reuse the scores Claude gave on the matches page instead
+        // of waiting on new calls, so they come back right away
+        const rest = scored.filter((job) => !top.includes(job));
+        scored = [...await rescoreJobs(doc, req.user.id, top, '', candidate, { cachedOnly: Boolean(search) }), ...rest];
+        ranked_by = 'llm';
+      } catch (llmErr) {
+        console.error('LLM ranking failed, using local fit scores:', llmErr.message);
+      }
+    }
+    const jobs = sortJobs(scored.filter((job) => job.score >= MIN_MATCH_SCORE), sort).slice(0, limit);
     // ?facets=1 also returns what can be filtered by (fields, states), with counts
-    const filters = req.query.facets ? await jobFacets() : undefined;
-    res.json({ jobs, total: await countJobs(), filters });
+    const facets = req.query.facets ? await jobFacets() : undefined;
+    res.json({ jobs, total: await countJobs(), filters: facets, ranked_by, interpreted });
   } catch (err) {
     console.error('Job search failed:', err.message);
     res.status(503).json({ error: 'Job matching is unavailable. Make sure ChromaDB is running (npm start).' });
@@ -459,9 +556,30 @@ const scheduleJobRefresh = (delayMs) => {
   logJobs(`Next job refresh at ${new Date(Date.now() + delayMs).toLocaleString()}`);
 };
 
+// Only one fetch runs at a time; a second caller shares the one in progress
+let refreshInProgress = null;
+const refreshJobsOnce = () => {
+  if (!refreshInProgress) {
+    refreshInProgress = refreshJobs({ log: logJobs }).finally(() => { refreshInProgress = null; });
+  }
+  return refreshInProgress;
+};
+
+// 12. FETCH THE LATEST JOB POSTINGS NOW (the "Fetch latest" button)
+app.post('/api/jobs/refresh', authenticateToken, async (req, res) => {
+  try {
+    const total = await refreshJobsOnce();
+    res.json({ total });
+  } catch (err) {
+    console.error('Manual job fetch failed:', err.message);
+    const reason = isChromaUnreachable(err) ? 'ChromaDB is not reachable (npm start).' : 'Could not fetch jobs right now.';
+    res.status(503).json({ error: reason });
+  }
+});
+
 async function runJobRefresh() {
   try {
-    const total = await refreshJobs({ log: logJobs });
+    const total = await refreshJobsOnce();
     logJobs(`Job refresh done: ${total} jobs stored.`);
     scheduleJobRefresh(JOB_REFRESH_MS);
   } catch (err) {

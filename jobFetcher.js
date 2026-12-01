@@ -11,6 +11,7 @@ const { upsertJobs, removeJobsExcept, countJobs } = require('./jobStore');
 const { sourceList } = require('./jobSources');
 const { usPlaces, placesText } = require('./jobLocation');
 const { classifyField } = require('./jobFields');
+const { jobRank } = require('./jobFit');
 
 const MAX_DESCRIPTION_CHARS = 6000;
 const BATCH_SIZE = 25;
@@ -176,7 +177,7 @@ const fillDescriptions = async (jobs, log) => {
 // Fetches `target` jobs and replaces the stored ones with them. Resolves with
 // how many jobs the collection now holds; rejects if nothing could be fetched
 // or Chroma is unreachable (the stored jobs are then left as they were).
-const refreshJobs = async ({ target = 600, log = console.log } = {}) => {
+const refreshJobs = async ({ target = 1200, log = console.log } = {}) => {
   log(`Fetching up to ${target} US jobs across all fields...`);
   const fetchedAt = new Date().toISOString();
   const raw = await collectRaw(log);
@@ -186,7 +187,17 @@ const refreshJobs = async ({ target = 600, log = console.log } = {}) => {
     throw new Error('No US jobs were fetched. The job boards may be down or blocking requests (see the "Skipped" line above), or check your internet connection.');
   }
 
-  const jobs = selectBalanced(usJobs, target);
+  // Most postings are senior, which would bury entry-level jobseekers. Reserve
+  // most of the room for entry/mid roles (and ones that don't say), the rest for senior+.
+  const isJunior = (job) => { const rank = jobRank(job); return rank === null || rank <= 1; };
+  const junior = usJobs.filter(isJunior);
+  const senior = usJobs.filter((job) => !isJunior(job));
+  const juniorTarget = Math.min(junior.length, Math.round(target * 0.7));
+  const jobs = [
+    ...selectBalanced(junior, juniorTarget),
+    ...selectBalanced(senior, target - juniorTarget)
+  ];
+  log(`  ${junior.length} entry/mid-level postings available, ${senior.length} senior+`);
   await fillDescriptions(jobs, log);
   const fields = {};
   jobs.forEach((job) => { fields[job.field] = (fields[job.field] || 0) + 1; });

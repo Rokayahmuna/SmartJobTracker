@@ -41,7 +41,7 @@
   <div id="login-page" class="min-h-screen flex items-center justify-center p-4">
     <div class="card p-8 max-w-md w-full">
       <div class="text-center mb-6">
-        <div class="logo w-14 h-14 rounded-2xl text-2xl mb-3">S</div>
+        <a href="/" title="Back to home" class="logo w-14 h-14 rounded-2xl text-2xl mb-3">S</a>
         <h1 class="text-2xl font-bold text-ink">Welcome Back</h1>
         <p class="text-slate-500 text-sm mt-1">Sign in to Smart Job Tracker</p>
       </div>
@@ -76,7 +76,7 @@
   <div id="signup-page" class="min-h-screen flex items-center justify-center p-4 hidden">
     <div class="card p-8 max-w-md w-full">
       <div class="text-center mb-6">
-        <div class="logo w-14 h-14 rounded-2xl text-2xl mb-3">S</div>
+        <a href="/" title="Back to home" class="logo w-14 h-14 rounded-2xl text-2xl mb-3">S</a>
         <h1 class="text-2xl font-bold text-ink">Create an Account</h1>
         <p class="text-slate-500 text-sm mt-1">Start tracking your job applications today</p>
       </div>
@@ -215,7 +215,7 @@
         <!-- ===== Job Matches (from ChromaDB) ===== -->
         <div id="matches-panel" role="tabpanel" aria-labelledby="tab-matches">
           <form onsubmit="handleJobSearch(event)" class="card p-3 flex flex-col sm:flex-row gap-2 mb-3">
-            <input type="search" id="job-search" placeholder="Search jobs by meaning, e.g. &quot;python data pipelines&quot;" class="field-input flex-1"
+            <input type="search" id="job-search" placeholder="Search for keywords in jobs, e.g. &quot;Python&quot;" class="field-input flex-1"
                    oninput="if (!this.value.trim() && jobSearch) handleJobSearch(event)" />
             <button type="submit" class="btn-primary py-2.5 whitespace-nowrap">Search Jobs</button>
           </form>
@@ -231,7 +231,11 @@
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4 text-sm">
             <p id="matches-caption" class="text-slate-500"></p>
-            <button type="button" id="matches-reset" onclick="clearJobSearch()" class="hidden text-primary font-semibold hover:underline">← Back to my matches</button>
+            <div class="flex items-center gap-3">
+              <button type="button" id="fetch-jobs" onclick="fetchLatestJobs()" class="text-xs font-semibold px-2 py-1 rounded-md border border-slate-200 text-slate-500 hover:text-primary hover:border-primary disabled:opacity-60 transition" title="Fetch the latest job postings">⟳ Fetch latest</button>
+              <button type="button" id="sort-date" onclick="toggleDateSort()" class="text-xs font-semibold px-2 py-1 rounded-md border border-slate-200 text-slate-500 hover:text-primary hover:border-primary transition" title="Sort by posting date" aria-label="Sort by posting date">Date ↕</button>
+              <button type="button" id="matches-reset" onclick="clearJobSearch()" class="hidden text-primary font-semibold hover:underline">← Back to my matches</button>
+            </div>
           </div>
           <div id="matches-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start"></div>
           <p class="text-xs text-slate-400 text-center mt-6">
@@ -492,9 +496,10 @@
       }
     }
 
+    // Logging out returns to the public homepage
     function handleLogout() {
       localStorage.removeItem('token');
-      navigateTo('login-page');
+      window.location.href = '/';
     }
 
     // ==================== PROFILE ==================== //
@@ -1029,6 +1034,23 @@
     let jobTotal = 0;
     let matchesRequest = 0;
     let jobFilters = { field: '', state: '', workplace: '' };
+    let rankedBy = 'embedding'; // 'llm' when Claude scored the jobs
+    let searchInterpretation = null; // what Claude read from a sentence search
+
+    // { keywords: ['data'], exclude: ['sales'], workplace: 'Remote', state: 'NC' } ->
+    // "data · Remote · NC · not sales" (bold parts)
+    function interpretationText() {
+      const i = searchInterpretation || {};
+      const parts = [
+        ...(i.keywords || []).map(k => `"${k}"`),
+        i.workplace, i.state, i.field,
+        ...(i.exclude || []).map(k => `not "${k}"`)
+      ].filter(Boolean);
+      return parts.length
+        ? parts.map(p => `<b class="text-ink">${escapeHtml(p)}</b>`).join(' · ')
+        : `<b class="text-ink">"${escapeHtml(jobSearch)}"</b>`;
+    }
+    let dateSort = ''; // '' = best match, 'newest', 'oldest'
     let filtersLoaded = false;
     const expandedJobs = new Set();
 
@@ -1047,9 +1069,10 @@
       matchesState = 'loading';
       renderJobMatches();
 
-      const params = new URLSearchParams({ limit: '12' });
+      const params = new URLSearchParams({ limit: '300' });
       if (jobSearch) params.set('q', jobSearch);
       Object.entries(jobFilters).forEach(([key, value]) => { if (value) params.set(key, value); });
+      if (dateSort) params.set('sort', dateSort);
       if (!filtersLoaded) params.set('facets', '1');
       try {
         const res = await fetch(`${API_BASE}/api/jobs/matches?${params}`, { headers: authHeaders() });
@@ -1059,6 +1082,8 @@
           jobMatches = data.jobs;
           fillJobFilterOptions(data.filters);
           jobTotal = data.total;
+          rankedBy = data.ranked_by;
+          searchInterpretation = data.interpreted || null;
           matchesState = 'ready';
         } else {
           matchesState = 'error';
@@ -1099,6 +1124,45 @@
       loadJobMatches();
     }
 
+    // Asks the server to pull fresh postings (can take a minute or two), then reloads matches
+    async function fetchLatestJobs() {
+      const button = document.getElementById('fetch-jobs');
+      button.disabled = true;
+      button.textContent = 'Fetching...';
+      try {
+        const res = await fetch(`${API_BASE}/api/jobs/refresh`, { method: 'POST', headers: authHeaders() });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'Could not fetch jobs right now.');
+        } else {
+          expandedJobs.clear();
+          await loadJobMatches();
+        }
+      } catch {
+        alert('Server error. Please ensure your Express backend is running.');
+      } finally {
+        button.disabled = false;
+        button.textContent = '⟳ Fetch latest';
+      }
+    }
+
+    // Cycles best match -> newest first (↓) -> oldest first (↑) -> best match
+    function toggleDateSort() {
+      dateSort = dateSort === '' ? 'newest' : dateSort === 'newest' ? 'oldest' : '';
+      expandedJobs.clear();
+      loadJobMatches();
+    }
+
+    function renderDateSortButton() {
+      const button = document.getElementById('sort-date');
+      button.textContent = dateSort === 'newest' ? 'Date ↓' : dateSort === 'oldest' ? 'Date ↑' : 'Date ↕';
+      button.title = dateSort === 'newest' ? 'Newest first (click for oldest first)'
+        : dateSort === 'oldest' ? 'Oldest first (click to go back to best match)'
+        : 'Sort by posting date';
+      button.classList.toggle('text-primary', Boolean(dateSort));
+      button.classList.toggle('border-primary', Boolean(dateSort));
+    }
+
     const hasJobFilters = () => Object.values(jobFilters).some(Boolean);
 
     function handleJobSearch(event) {
@@ -1112,6 +1176,7 @@
       document.getElementById('job-search').value = '';
       jobSearch = '';
       jobFilters = { field: '', state: '', workplace: '' };
+      dateSort = '';
       ['filter-field', 'filter-state', 'filter-workplace'].forEach(id => { document.getElementById(id).value = ''; });
       expandedJobs.clear();
       loadJobMatches();
@@ -1133,6 +1198,13 @@
       return places.length > 2 ? `${places.slice(0, 2).join('; ')} +${places.length - 2} more` : places.join('; ');
     }
 
+    // ISO date string -> "Posted Nov 28, 2026" (empty if missing or invalid)
+    function postedLabel(value) {
+      const date = value ? new Date(value) : null;
+      if (!date || isNaN(date)) return '';
+      return `Posted ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    }
+
     function scoreStyle(score) {
       if (score >= 55) return 'bg-success/15 text-green-700';
       if (score >= 40) return 'bg-primary-light text-primary';
@@ -1142,7 +1214,8 @@
     function renderJobMatches() {
       const list = document.getElementById('matches-list');
       const caption = document.getElementById('matches-caption');
-      document.getElementById('matches-reset').classList.toggle('hidden', !jobSearch && !hasJobFilters());
+      document.getElementById('matches-reset').classList.toggle('hidden', !jobSearch && !hasJobFilters() && !dateSort);
+      renderDateSortButton();
       document.getElementById('tab-matches-count').textContent = matchesState === 'ready' && jobMatches.length ? jobMatches.length : '';
 
       if (matchesState === 'loading' || matchesState === 'idle') {
@@ -1151,7 +1224,7 @@
           <div class="md:col-span-2 card p-10" role="status">
             <div class="flex items-center justify-center gap-3">
               <span class="w-5 h-5 rounded-full border-2 border-primary/25 border-t-primary animate-spin" aria-hidden="true"></span>
-              <span class="text-sm font-medium text-primary">${jobSearch ? 'Searching jobs...' : 'Finding jobs that match your profile...'}</span>
+              <span class="text-sm font-medium text-primary">${jobSearch ? (jobSearch.trim().split(/\s+/).length >= 3 ? 'Reading your search...' : 'Searching...') :'Fetching jobs that match your resume and experience level...'}</span>
             </div>
           </div>`;
         return;
@@ -1170,7 +1243,7 @@
         list.innerHTML = `
           <div class="md:col-span-2 card p-10 text-center">
             <p class="text-slate-500 text-sm">${jobTotal
-              ? 'No jobs found. Try a different search or fewer filters.'
+              ? `No jobs found${jobSearch && searchInterpretation ? ` for ${interpretationText()}` : ''} right now. Try "Fetch latest", a different search, or fewer filters.`
               : 'No jobs loaded yet. The server fetches them automatically when it starts, so check back in a minute.'}</p>
           </div>`;
         return;
@@ -1178,13 +1251,15 @@
 
       const filtered = hasJobFilters() ? ' (filtered)' : '';
       caption.innerHTML = jobSearch
-        ? `Best matches for <b class="text-ink">"${escapeHtml(jobSearch)}"</b> among ${jobTotal} US jobs${filtered}`
-        : `Top ${jobMatches.length} of ${jobTotal} US jobs${filtered}, ranked by how well they fit your resume and desired roles`;
+        ? `${jobMatches.length} job${jobMatches.length === 1 ? '' : 's'} ${searchInterpretation
+            ? `for ${interpretationText()}`
+            : `mentioning <b class="text-ink">"${escapeHtml(jobSearch)}"</b>`} out of ${jobTotal} US jobs${filtered}`
+        : `${jobMatches.length} job${jobMatches.length === 1 ? '' : 's'} matched to your resume, out of ${jobTotal} US jobs${filtered}`;
 
       list.innerHTML = jobMatches.map((job, index) => {
         const tracked = isTracked(job);
         const expanded = expandedJobs.has(job.id);
-        const meta = [job.workplace, job.level, shortLocation(job.location)]
+        const meta = [job.workplace, job.level, shortLocation(job.location), postedLabel(job.published_at)]
           .filter(Boolean).map(escapeHtml).join('<span class="mx-1.5 text-slate-300">•</span>');
         return `
           <div class="card p-5 flex flex-col">
@@ -1195,6 +1270,7 @@
               </div>
               <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${scoreStyle(job.score)}" title="How closely this job matches, by meaning">${job.score}% match</span>
             </div>
+            ${job.reason ? `<div class="text-xs text-slate-500 italic mt-2">✨ ${escapeHtml(job.reason)}</div>` : ''}
             ${job.field ? `<span class="inline-block self-start text-[11px] font-semibold px-2 py-0.5 mt-2 rounded-full bg-slate-100 text-slate-600">${escapeHtml(job.field)}</span>` : ''}
             ${meta ? `<div class="text-xs text-slate-500 mt-2">${meta}</div>` : ''}
             ${job.description ? `
@@ -1261,6 +1337,10 @@
         } catch {
           localStorage.removeItem('token');
         }
+      }
+      // "Get started" on the landing page links to /app#signup
+      if (!localStorage.getItem('token') && location.hash === '#signup') {
+        navigateTo('signup-page');
       }
     });
   </script>

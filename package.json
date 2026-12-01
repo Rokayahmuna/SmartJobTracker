@@ -9,7 +9,8 @@
     "chroma": "node scripts/chroma-server.js",
     "jobs:fetch": "node scripts/fetch-jobs.js",
     "jobs:search": "node scripts/search-jobs.js",
-    "db:view": "node scripts/view-db.js"
+    "db:view": "node scripts/view-db.js",
+    "llm:test-key": "node scripts/test-llm-key.js"
   },
   "dependencies": {
     "@chroma-core/default-embed": "^0.1.9",

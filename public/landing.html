@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Job Tracker | Find jobs that fit your resume</title>
+  <meta name="description" content="Upload your resume and Smart Job Tracker matches you to real US job postings by meaning, scores each one for fit, and tracks every application." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: {
+            primary: { DEFAULT: '#5B5CE2', dark: '#4A4BD1', light: '#EEEEFC' },
+            secondary: '#8B7CF6',
+            page: '#F8F9FC',
+            ink: '#1F2937'
+          }
+        }
+      }
+    };
+  </script>
+  <style type="text/tailwindcss">
+    @layer components {
+      .btn-primary { @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-dark text-white font-semibold shadow-lg shadow-primary/25 transition; }
+      .btn-ghost { @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-white/80 hover:bg-white border border-slate-200 text-ink font-semibold transition; }
+      .logo { @apply inline-flex items-center justify-center bg-gradient-to-br from-primary to-secondary text-white font-bold shadow-md shadow-primary/30; }
+      .section-kicker { @apply text-sm font-semibold uppercase tracking-widest text-primary; }
+      .section-title { @apply mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-ink; }
+      .feature-card { @apply relative rounded-2xl bg-white border border-slate-200 p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-primary/30 transition duration-300; }
+      .icon-wrap { @apply w-11 h-11 rounded-xl bg-primary-light text-primary flex items-center justify-center; }
+      .chip { @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold; }
+    }
+  </style>
+  <style>
+    body { background: #F8F9FC; }
+    .text-gradient { background: linear-gradient(90deg, #5B5CE2, #8B7CF6 55%, #C084FC); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .blob { position: absolute; border-radius: 9999px; filter: blur(70px); opacity: .45; animation: drift 18s ease-in-out infinite alternate; }
+    @keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(40px, -30px) scale(1.12); } }
+    .grid-bg { background-image: linear-gradient(rgba(91,92,226,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(91,92,226,.07) 1px, transparent 1px); background-size: 44px 44px; -webkit-mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%); mask-image: radial-gradient(ellipse at top, black 30%, transparent 75%); }
+    .float { animation: float 6s ease-in-out infinite; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s ease; }
+    .reveal.in { opacity: 1; transform: none; }
+    .bar { width: 0; transition: width 1.4s cubic-bezier(.2,.8,.2,1); }
+    .caret::after { content: '|'; margin-left: 1px; color: #5B5CE2; animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .blob, .float, .caret::after { animation: none; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .bar { transition: none; }
+    }
+  </style>
+</head>
+<body class="font-sans text-ink antialiased overflow-x-hidden">
+
+  <!-- ==================== NAV ==================== -->
+  <header id="nav" class="fixed inset-x-0 top-0 z-50 transition duration-300">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="/" class="flex items-center gap-2.5">
+        <span class="logo w-9 h-9 rounded-xl text-lg">S</span>
+        <span class="font-bold text-lg tracking-tight">Smart Job Tracker</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+        <a href="#how" class="hover:text-primary transition">How it works</a>
+        <a href="#features" class="hover:text-primary transition">Features</a>
+        <a href="#matching" class="hover:text-primary transition">Smart matching</a>
+        <a href="#tracker" class="hover:text-primary transition">Tracker</a>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="/app#signup" class="hidden sm:inline text-sm font-semibold text-slate-600 hover:text-primary transition">Sign up</a>
+        <a href="/app" id="login-link" class="btn-primary !py-2 text-sm">
+          <span id="login-label">Log in</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5-5 5M6 12h12"/></svg>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== HERO ==================== -->
+  <section class="relative pt-32 pb-20 sm:pt-40 sm:pb-28 overflow-hidden">
+    <div class="absolute inset-0 grid-bg"></div>
+    <div class="blob w-96 h-96 bg-primary -top-20 -left-24"></div>
+    <div class="blob w-[28rem] h-[28rem] bg-fuchsia-400 top-10 right-[-8rem]" style="animation-delay:-6s"></div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
+      <div>
+        <span class="chip bg-white border border-primary/20 text-primary shadow-sm">
+          <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+          AI-powered job matching
+        </span>
+        <h1 class="mt-5 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.05]">
+          Find jobs that <span class="text-gradient">actually fit</span> your resume.
+        </h1>
+        <p class="mt-6 text-lg text-slate-600 max-w-xl leading-relaxed">
+          Upload your resume once. Smart Job Tracker reads it, compares it by <em>meaning</em> to about
+          1,200 real US job postings, scores every match, and helps you track each application to the offer.
+        </p>
+        <div class="mt-8 flex flex-col sm:flex-row gap-3">
+          <a href="/app#signup" class="btn-primary !px-7 !py-3.5 text-base">
+            Get started free
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5-5 5M6 12h12"/></svg>
+          </a>
+          <a href="#how" class="btn-ghost !px-7 !py-3.5 text-base">See how it works</a>
+        </div>
+        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-500">
+          <span class="flex items-center gap-1.5"><svg class="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z"/></svg>Free to use</span>
+          <span class="flex items-center gap-1.5"><svg class="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z"/></svg>Jobs refreshed daily</span>
+          <span class="flex items-center gap-1.5"><svg class="w-4 h-4 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 011.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z"/></svg>For every career stage</span>
+        </div>
+      </div>
+
+      <!-- Product mockup -->
+      <div class="relative">
+        <div class="float relative rounded-2xl bg-white/90 backdrop-blur border border-slate-200 shadow-2xl shadow-primary/20 p-5 sm:p-6">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">Your matches</span>
+          </div>
+          <div class="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-page px-3 py-2.5 text-sm">
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
+            <span id="typed" class="caret text-slate-700 truncate"></span>
+          </div>
+          <div id="chips" class="mt-3 flex flex-wrap gap-2 min-h-[28px]"></div>
+
+          <ul class="mt-4 space-y-3">
+            <li class="flex items-center gap-4 rounded-xl border border-slate-200 p-3.5 hover:border-primary/40 transition">
+              <span class="w-10 h-10 rounded-lg bg-indigo-100 text-indigo-600 font-bold flex items-center justify-center shrink-0">D</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-sm truncate">Junior Data Analyst</p>
+                <p class="text-xs text-slate-500 truncate">Remote · Entry level · Data &amp; Analytics</p>
+              </div>
+              <span class="chip bg-emerald-50 text-emerald-700">94% match</span>
+            </li>
+            <li class="flex items-center gap-4 rounded-xl border border-slate-200 p-3.5 hover:border-primary/40 transition">
+              <span class="w-10 h-10 rounded-lg bg-fuchsia-100 text-fuchsia-600 font-bold flex items-center justify-center shrink-0">B</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-sm truncate">Business Intelligence Associate</p>
+                <p class="text-xs text-slate-500 truncate">Charlotte, NC · Hybrid</p>
+              </div>
+              <span class="chip bg-emerald-50 text-emerald-700">88% match</span>
+            </li>
+            <li class="flex items-center gap-4 rounded-xl border border-slate-200 p-3.5 hover:border-primary/40 transition">
+              <span class="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 font-bold flex items-center justify-center shrink-0">R</span>
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-sm truncate">Reporting Analyst I</p>
+                <p class="text-xs text-slate-500 truncate">Raleigh, NC · On-site</p>
+              </div>
+              <span class="chip bg-amber-50 text-amber-700">76% match</span>
+            </li>
+          </ul>
+          <div class="mt-4 rounded-xl bg-primary-light/70 p-3 text-xs text-primary-dark flex gap-2">
+            <svg class="w-4 h-4 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 1l2.4 5.6L18 9l-5.6 2.4L10 17l-2.4-5.6L2 9l5.6-2.4z"/></svg>
+            <span><b>Why it fits:</b> your SQL, Python and Tableau skills match 5 of the 6 listed requirements.</span>
+          </div>
+        </div>
+        <!-- floating badge -->
+        <div class="hidden sm:flex absolute -bottom-6 -left-6 items-center gap-3 rounded-2xl bg-white border border-slate-200 shadow-xl px-4 py-3">
+          <span class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </span>
+          <div>
+            <p class="text-xs text-slate-500">Resume parsed</p>
+            <p class="text-sm font-bold">24 skills found</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STATS ==================== -->
+  <section class="relative border-y border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
+      <div class="reveal"><p class="text-3xl sm:text-4xl font-extrabold text-gradient"><span data-count="1200">0</span>+</p><p class="mt-1 text-sm text-slate-500">real US job postings</p></div>
+      <div class="reveal"><p class="text-3xl sm:text-4xl font-extrabold text-gradient"><span data-count="24">0</span>h</p><p class="mt-1 text-sm text-slate-500">automatic job refresh</p></div>
+      <div class="reveal"><p class="text-3xl sm:text-4xl font-extrabold text-gradient"><span data-count="70">0</span>%</p><p class="mt-1 text-sm text-slate-500">of jobs entry or mid level</p></div>
+      <div class="reveal"><p class="text-3xl sm:text-4xl font-extrabold text-gradient"><span data-count="6">0</span></p><p class="mt-1 text-sm text-slate-500">job sources searched</p></div>
+    </div>
+  </section>
+
+  <!-- ==================== HOW IT WORKS ==================== -->
+  <section id="how" class="py-24 scroll-mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto reveal">
+        <p class="section-kicker">How it works</p>
+        <h2 class="section-title">From resume to offer in five steps</h2>
+        <p class="mt-4 text-slate-600">No endless scrolling through job boards. Tell us who you are once, and we do the searching.</p>
+      </div>
+
+      <ol class="mt-16 grid gap-6 md:grid-cols-5 relative">
+        <div class="hidden md:block absolute top-7 left-[10%] right-[10%] h-0.5 bg-gradient-to-r from-primary/20 via-secondary/60 to-primary/20"></div>
+        <li class="relative text-center reveal">
+          <span class="relative z-10 mx-auto logo w-14 h-14 rounded-2xl text-xl">1</span>
+          <h3 class="mt-5 font-bold">Create an account</h3>
+          <p class="mt-2 text-sm text-slate-600">Sign up in seconds. Your password is hashed and your session is protected by a secure token.</p>
+        </li>
+        <li class="relative text-center reveal" style="transition-delay:.08s">
+          <span class="relative z-10 mx-auto logo w-14 h-14 rounded-2xl text-xl">2</span>
+          <h3 class="mt-5 font-bold">Upload your resume</h3>
+          <p class="mt-2 text-sm text-slate-600">We read your PDF, including two-column layouts, and pull out skills, education, experience and projects.</p>
+        </li>
+        <li class="relative text-center reveal" style="transition-delay:.16s">
+          <span class="relative z-10 mx-auto logo w-14 h-14 rounded-2xl text-xl">3</span>
+          <h3 class="mt-5 font-bold">We collect real jobs</h3>
+          <p class="mt-2 text-sm text-slate-600">About 1,200 fresh US postings from Greenhouse, Lever, Ashby, SmartRecruiters and more, refreshed every day.</p>
+        </li>
+        <li class="relative text-center reveal" style="transition-delay:.24s">
+          <span class="relative z-10 mx-auto logo w-14 h-14 rounded-2xl text-xl">4</span>
+          <h3 class="mt-5 font-bold">Get matched</h3>
+          <p class="mt-2 text-sm text-slate-600">Jobs are ranked by meaning, scored for fit, and optionally re-judged by AI, so you see the best ones first.</p>
+        </li>
+        <li class="relative text-center reveal" style="transition-delay:.32s">
+          <span class="relative z-10 mx-auto logo w-14 h-14 rounded-2xl text-xl">5</span>
+          <h3 class="mt-5 font-bold">Track applications</h3>
+          <p class="mt-2 text-sm text-slate-600">Move every application from Wishlist to Offer on one board, with notes, links and salary.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ==================== FEATURES ==================== -->
+  <section id="features" class="py-24 bg-white border-y border-slate-200 scroll-mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto reveal">
+        <p class="section-kicker">Features</p>
+        <h2 class="section-title">Everything you need to land the job</h2>
+      </div>
+      <div class="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="feature-card reveal">
+          <div class="icon-wrap"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg></div>
+          <h3 class="mt-5 text-lg font-bold">Smart resume reading</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">Upload a PDF and get a structured profile of your skills, education, experience, projects and certifications.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.06s">
+          <div class="icon-wrap"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path stroke-linecap="round" d="M8.3 7l7.4.8M7.2 8.3l1.3 7.3M16.6 10.2l-5.8 6"/></svg></div>
+          <h3 class="mt-5 text-lg font-bold">Matching by meaning</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">A vector database understands that "Data Analyst" and "BI Associate" are close, even when the words differ.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.12s">
+          <div class="icon-wrap"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6z"/></svg></div>
+          <h3 class="mt-5 text-lg font-bold">AI second opinion</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">Claude re-reads your top matches and explains in one line why each job fits you, or doesn't.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="icon-wrap"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5M21 12a9 9 0 01-13.2 7.9L3 21l1.1-4.8A9 9 0 1121 12z"/></svg></div>
+          <h3 class="mt-5 text-lg font-bold">Search in plain English</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">Type "remote data jobs in NC, no sales" and it becomes the right filters automatically.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.06s">
+          <div class="icon-wrap"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M10 11a4 4 0 100-8 4 4 0 000 8zM21 20v-1a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/></svg></div>
+          <h3 class="mt-5 text-lg font-bold">Made for every career stage</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">From your first internship to a senior role, jobs are matched to your experience level, so you see roles that fit where you are now.</p>
+        </div>
+        <div class="feature-card reveal" style="transition-delay:.12s">
+          <div class="icon-wrap"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg></div>
+          <h3 class="mt-5 text-lg font-bold">Application tracker</h3>
+          <p class="mt-2 text-sm text-slate-600 leading-relaxed">Keep every company, role, date, link and note in one place, and see your whole pipeline at a glance.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SMART MATCHING ==================== -->
+  <section id="matching" class="py-24 scroll-mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
+      <div class="reveal">
+        <p class="section-kicker">Smart matching</p>
+        <h2 class="section-title">A fit score you can actually trust</h2>
+        <p class="mt-4 text-slate-600 leading-relaxed">
+          Every job gets a score from 0 to 100 built from four signals. Only jobs scoring 50% or higher make it
+          to your list, so you spend time on the roles worth applying to.
+        </p>
+        <div class="mt-8 space-y-4">
+          <div class="flex gap-4">
+            <span class="logo w-8 h-8 rounded-lg text-sm shrink-0">1</span>
+            <p class="text-sm text-slate-600"><b class="text-ink">Search by meaning.</b> Your roles, skills and past titles are compared to every posting, and the closest 300 are kept.</p>
+          </div>
+          <div class="flex gap-4">
+            <span class="logo w-8 h-8 rounded-lg text-sm shrink-0">2</span>
+            <p class="text-sm text-slate-600"><b class="text-ink">Score for fit.</b> Each job is weighed on meaning, skills, role and experience level.</p>
+          </div>
+          <div class="flex gap-4">
+            <span class="logo w-8 h-8 rounded-lg text-sm shrink-0">3</span>
+            <p class="text-sm text-slate-600"><b class="text-ink">AI re-ranking.</b> Claude reviews the top 60 and gives each a score and a reason.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal" style="transition-delay:.15s">
+        <div class="rounded-2xl bg-white border border-slate-200 shadow-xl shadow-primary/10 p-6 sm:p-8">
+          <div class="flex items-center justify-between">
+            <p class="font-bold">How your score is built</p>
+            <span class="chip bg-primary-light text-primary">Fit score</span>
+          </div>
+          <div id="bars" class="mt-6 space-y-5">
+            <div>
+              <div class="flex justify-between text-sm"><span class="font-medium">Meaning similarity</span><span class="font-bold text-primary">30%</span></div>
+              <div class="mt-2 h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="bar h-full rounded-full bg-gradient-to-r from-primary to-secondary" data-w="100%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm"><span class="font-medium">Skill overlap</span><span class="font-bold text-primary">30%</span></div>
+              <div class="mt-2 h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="bar h-full rounded-full bg-gradient-to-r from-primary to-secondary" data-w="100%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm"><span class="font-medium">Desired role match</span><span class="font-bold text-primary">25%</span></div>
+              <div class="mt-2 h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="bar h-full rounded-full bg-gradient-to-r from-primary to-secondary" data-w="83%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-sm"><span class="font-medium">Experience level</span><span class="font-bold text-primary">15%</span></div>
+              <div class="mt-2 h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="bar h-full rounded-full bg-gradient-to-r from-primary to-secondary" data-w="50%"></div></div>
+            </div>
+          </div>
+          <div class="mt-8 flex items-center gap-4 rounded-xl bg-page border border-slate-200 p-4">
+            <div class="relative w-16 h-16 shrink-0">
+              <svg viewBox="0 0 36 36" class="w-16 h-16 -rotate-90">
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="#E5E7EB" stroke-width="3.5"/>
+                <circle id="ring" cx="18" cy="18" r="15.9" fill="none" stroke="url(#g)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 100" style="transition: stroke-dasharray 1.6s cubic-bezier(.2,.8,.2,1)"/>
+                <defs><linearGradient id="g"><stop offset="0" stop-color="#5B5CE2"/><stop offset="1" stop-color="#8B7CF6"/></linearGradient></defs>
+              </svg>
+              <span class="absolute inset-0 flex items-center justify-center text-sm font-extrabold">91</span>
+            </div>
+            <div>
+              <p class="font-semibold text-sm">Example: Junior Data Analyst</p>
+              <p class="text-xs text-slate-500 mt-0.5">Strong skill and role match, right experience level.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TRACKER ==================== -->
+  <section id="tracker" class="py-24 bg-white border-y border-slate-200 scroll-mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto reveal">
+        <p class="section-kicker">Application tracker</p>
+        <h2 class="section-title">Never lose track of an application</h2>
+        <p class="mt-4 text-slate-600">Save a job, apply, and move it along as you hear back. Your whole search lives on one board.</p>
+      </div>
+      <div class="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 reveal">
+        <div class="rounded-2xl bg-page border border-slate-200 p-4">
+          <p class="flex items-center gap-2 text-sm font-bold"><span class="w-2 h-2 rounded-full bg-slate-400"></span>Wishlist</p>
+          <div class="mt-3 rounded-xl bg-white border border-slate-200 p-3 text-sm shadow-sm"><p class="font-semibold">Data Analyst</p><p class="text-xs text-slate-500">Saved from matches</p></div>
+        </div>
+        <div class="rounded-2xl bg-page border border-slate-200 p-4">
+          <p class="flex items-center gap-2 text-sm font-bold"><span class="w-2 h-2 rounded-full bg-primary"></span>Applied</p>
+          <div class="mt-3 rounded-xl bg-white border border-slate-200 p-3 text-sm shadow-sm"><p class="font-semibold">BI Associate</p><p class="text-xs text-slate-500">Applied Nov 12</p></div>
+          <div class="mt-2 rounded-xl bg-white border border-slate-200 p-3 text-sm shadow-sm"><p class="font-semibold">Reporting Analyst</p><p class="text-xs text-slate-500">Applied Nov 18</p></div>
+        </div>
+        <div class="rounded-2xl bg-page border border-slate-200 p-4">
+          <p class="flex items-center gap-2 text-sm font-bold"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Interviewing</p>
+          <div class="mt-3 rounded-xl bg-white border-2 border-amber-300 p-3 text-sm shadow-sm"><p class="font-semibold">Junior Data Analyst</p><p class="text-xs text-slate-500">Round 2 on Friday</p></div>
+        </div>
+        <div class="rounded-2xl bg-page border border-slate-200 p-4">
+          <p class="flex items-center gap-2 text-sm font-bold"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Offer</p>
+          <div class="mt-3 rounded-xl border-2 border-dashed border-emerald-300 p-3 text-xs text-emerald-700 text-center">Your next win goes here</div>
+        </div>
+        <div class="rounded-2xl bg-page border border-slate-200 p-4">
+          <p class="flex items-center gap-2 text-sm font-bold"><span class="w-2 h-2 rounded-full bg-rose-400"></span>Rejected</p>
+          <div class="mt-3 rounded-xl bg-white border border-slate-200 p-3 text-sm shadow-sm opacity-70"><p class="font-semibold">Analyst Intern</p><p class="text-xs text-slate-500">Keep going</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CTA ==================== -->
+  <section class="py-24">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-[#6D5DF0] to-secondary px-6 py-14 sm:px-14 text-center text-white shadow-2xl shadow-primary/30 reveal">
+        <div class="blob w-72 h-72 bg-white/40 -top-24 -right-16"></div>
+        <div class="blob w-72 h-72 bg-fuchsia-300 -bottom-28 -left-16" style="animation-delay:-8s"></div>
+        <h2 class="relative text-3xl sm:text-4xl font-extrabold tracking-tight">Your next job is already out there.</h2>
+        <p class="relative mt-4 text-white/85 max-w-xl mx-auto">Upload your resume and see your best matches in under a minute.</p>
+        <div class="relative mt-8 flex flex-col sm:flex-row justify-center gap-3">
+          <a href="/app#signup" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg bg-white text-primary font-bold shadow-lg hover:bg-primary-light transition">Create free account</a>
+          <a href="/app" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-lg border border-white/50 text-white font-semibold hover:bg-white/10 transition">I already have an account</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-2.5">
+        <span class="logo w-8 h-8 rounded-lg">S</span>
+        <span class="font-bold">Smart Job Tracker</span>
+      </a>
+      <div class="flex gap-6 text-sm text-slate-500">
+        <a href="#how" class="hover:text-primary">How it works</a>
+        <a href="#features" class="hover:text-primary">Features</a>
+        <a href="/app" class="hover:text-primary">Log in</a>
+      </div>
+      <p class="text-sm text-slate-400">&copy; <span id="year"></span> Smart Job Tracker</p>
+    </div>
+  </footer>
+
+  <script>
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Already signed in: the top-right button opens the dashboard instead
+    try {
+      if (localStorage.getItem('token')) document.getElementById('login-label').textContent = 'Open dashboard';
+    } catch {}
+
+    // Nav gets a frosted background once the page scrolls
+    const nav = document.getElementById('nav');
+    const setNav = () => {
+      const scrolled = window.scrollY > 10;
+      nav.classList.toggle('bg-white/80', scrolled);
+      nav.classList.toggle('backdrop-blur-md', scrolled);
+      nav.classList.toggle('shadow-sm', scrolled);
+    };
+    window.addEventListener('scroll', setNav, { passive: true });
+    setNav();
+
+    // Count-up numbers
+    const countUp = (el) => {
+      const target = Number(el.dataset.count);
+      if (reduceMotion) { el.textContent = target.toLocaleString(); return; }
+      const start = performance.now();
+      const step = (now) => {
+        const t = Math.min((now - start) / 1400, 1);
+        el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3))).toLocaleString();
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+
+    // Reveal sections, bars, ring and counters as they scroll into view
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        el.classList.add('in');
+        el.querySelectorAll('[data-count]').forEach(countUp);
+        if (el.querySelector('#bars')) {
+          el.querySelectorAll('.bar').forEach((b) => { b.style.width = b.dataset.w; });
+          document.getElementById('ring').setAttribute('stroke-dasharray', '91 100');
+        }
+        io.unobserve(el);
+      });
+    }, { threshold: 0.15 });
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+    // Hero search box types a plain-English query, then shows the filters it becomes
+    const queries = [
+      { text: 'remote data jobs in NC, no sales', chips: [['Remote', 'bg-primary-light text-primary'], ['North Carolina', 'bg-primary-light text-primary'], ['Data & Analytics', 'bg-primary-light text-primary'], ['Exclude: sales', 'bg-rose-50 text-rose-600']] },
+      { text: 'entry level marketing roles in Charlotte', chips: [['Entry level', 'bg-primary-light text-primary'], ['Marketing', 'bg-primary-light text-primary'], ['NC', 'bg-primary-light text-primary']] },
+      { text: 'hybrid software jobs, no senior', chips: [['Hybrid', 'bg-primary-light text-primary'], ['Software Engineering', 'bg-primary-light text-primary'], ['Exclude: senior', 'bg-rose-50 text-rose-600']] }
+    ];
+    const typed = document.getElementById('typed');
+    const chips = document.getElementById('chips');
+    const showChips = (list) => {
+      chips.innerHTML = '';
+      list.forEach(([label, cls], i) => {
+        const span = document.createElement('span');
+        span.className = `chip ${cls} transition duration-300 opacity-0 translate-y-1`;
+        span.textContent = label;
+        chips.appendChild(span);
+        setTimeout(() => span.classList.remove('opacity-0', 'translate-y-1'), 120 * i + 30);
+      });
+    };
+    if (reduceMotion) {
+      typed.textContent = queries[0].text;
+      showChips(queries[0].chips);
+    } else {
+      let q = 0;
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      (async function loop() {
+        for (;;) {
+          const { text, chips: list } = queries[q];
+          for (let i = 1; i <= text.length; i++) { typed.textContent = text.slice(0, i); await wait(45); }
+          await wait(350);
+          showChips(list);
+          await wait(2600);
+          chips.innerHTML = '';
+          for (let i = text.length; i >= 0; i--) { typed.textContent = text.slice(0, i); await wait(18); }
+          await wait(300);
+          q = (q + 1) % queries.length;
+        }
+      })();
+    }
+  </script>
+</body>
+</html>

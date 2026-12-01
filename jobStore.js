@@ -106,6 +106,25 @@ const buildWhere = ({ field, state, workplace } = {}) => {
   return clauses.length === 1 ? clauses[0] : { $and: clauses };
 };
 
+// Keeps jobs whose text contains every keyword. Chroma's $contains is
+// case-sensitive, so each word is tried as typed, lower, Capitalized and UPPER.
+// `keywords` is a string ("Python SQL") or a list of words/phrases.
+const caseVariants = (word) =>
+  [...new Set([word, word.toLowerCase(), word[0].toUpperCase() + word.slice(1).toLowerCase(), word.toUpperCase()])];
+const toWords = (value) => (Array.isArray(value) ? value : String(value || '').split(/[\s,]+/))
+  .map((w) => String(w).trim()).filter((w) => w.length > 1).slice(0, 5);
+
+const buildWhereDocument = (keywords = '') => {
+  const clauses = toWords(keywords).map((word) => {
+    const variants = caseVariants(word);
+    return variants.length === 1 ? { $contains: variants[0] } : { $or: variants.map((v) => ({ $contains: v })) };
+  });
+  if (!clauses.length) return undefined;
+  return clauses.length === 1 ? clauses[0] : { $and: clauses };
+};
+
+const POOL_SIZE = 300;
+
 const searchJobs = async (texts, limit = 20, filters = {}) => {
   const queryTexts = (Array.isArray(texts) ? texts : [texts]).filter(Boolean);
   const collection = await getCollection();
@@ -113,10 +132,16 @@ const searchJobs = async (texts, limit = 20, filters = {}) => {
   if (!total || !queryTexts.length) return [];
 
   const where = buildWhere(filters);
+  const whereDocument = buildWhereDocument(filters.keywords);
+  // A date sort works on a pool of the closest matches, so look further
+  // than `limit` before cutting down
+  const { sort, minScore } = filters;
+  const pool = sort || minScore ? Math.max(limit, POOL_SIZE) : limit;
   const result = await collection.query({
     queryTexts,
-    nResults: Math.min(limit, total),
+    nResults: Math.min(pool, total),
     ...(where && { where }),
+    ...(whereDocument && { whereDocument }),
     include: ['metadatas', 'documents', 'distances']
   });
 
@@ -135,8 +160,23 @@ const searchJobs = async (texts, limit = 20, filters = {}) => {
       distance: Math.round(distance * 1000) / 1000
     });
   }));
-  // Closest first: smallest cosine distance
-  return [...best.values()].sort((a, b) => a.distance - b.distance).slice(0, limit);
+  // `exclude` words drop a job only when they are in its title, field or
+  // department ("not sales" shouldn't drop a job that mentions "sales" once)
+  const excluded = toWords(filters.exclude).map((w) => w.toLowerCase());
+  const jobs = [...best.values()]
+    .filter((job) => !minScore || job.score >= minScore)
+    .filter((job) => {
+      const heading = `${job.title} ${job.field} ${job.category}`.toLowerCase();
+      return !excluded.some((word) => heading.includes(word));
+    });
+  // Closest first (smallest cosine distance), or by posting date. Jobs with no
+  // date always go last, whichever direction.
+  const byDate = (direction) => (a, b) => {
+    if (!a.published_at || !b.published_at) return (a.published_at ? 0 : 1) - (b.published_at ? 0 : 1);
+    return direction * String(a.published_at).localeCompare(String(b.published_at)) || a.distance - b.distance;
+  };
+  jobs.sort(sort === 'newest' ? byDate(-1) : sort === 'oldest' ? byDate(1) : (a, b) => a.distance - b.distance);
+  return jobs.slice(0, limit);
 };
 
 // What can be filtered on, with how many jobs each choice has:
