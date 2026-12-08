@@ -237,6 +237,8 @@
               <button type="button" id="matches-reset" onclick="clearJobSearch()" class="hidden text-primary font-semibold hover:underline">← Back to my matches</button>
             </div>
           </div>
+          <!-- "Skills to work on" list from the Gemini Agent (filled by skillGap.js) -->
+          <section id="skill-gap" class="card p-5 mb-4 hidden" aria-live="polite"></section>
           <div id="matches-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start"></div>
           <p class="text-xs text-slate-400 text-center mt-6">
             US job listings from company career pages, USAJobs and Adzuna. Each posting links to the original.
@@ -1085,6 +1087,8 @@
           rankedBy = data.ranked_by;
           searchInterpretation = data.interpreted || null;
           matchesState = 'ready';
+          // Skill gap analysis: send the top 10 matches to the Gemini Agent (public/skillGap.js)
+          loadSkillGap();
         } else {
           matchesState = 'error';
           matchesError = data.error || 'Could not load job matches.';
@@ -1217,6 +1221,7 @@
       document.getElementById('matches-reset').classList.toggle('hidden', !jobSearch && !hasJobFilters() && !dateSort);
       renderDateSortButton();
       document.getElementById('tab-matches-count').textContent = matchesState === 'ready' && jobMatches.length ? jobMatches.length : '';
+      renderSkillGap(); // keeps the "Skills to work on" box in step with the list
 
       if (matchesState === 'loading' || matchesState === 'idle') {
         caption.textContent = '';
@@ -1344,5 +1349,7 @@
       }
     });
   </script>
+  <!-- Skill gap analysis with the Gemini Agent (server side: skillGap.js) -->
+  <script src="/skillGap.js"></script>
 </body>
 </html>

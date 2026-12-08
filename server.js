@@ -17,6 +17,7 @@ const { extractPdfText } = require('./pdfText');
 const { searchJobs, countJobs, lastFetchedAt, jobFacets } = require('./jobStore');
 const { refreshJobs, isChromaUnreachable } = require('./jobFetcher');
 const { llmEnabled, rescoreJobs, needsInterpreting, interpretSearch } = require('./llmRank');
+const { registerSkillGapRoute } = require('./skillGap');
 const { FIELDS } = require('./jobFields');
 const { candidateProfile, scoreForCandidate } = require('./jobFit');
 
@@ -413,7 +414,7 @@ const sortJobs = (jobs, sort) => {
   };
   const compare = sort === 'newest' ? dated(-1) : sort === 'oldest' ? dated(1) : (a, b) => b.score - a.score;
   return [...jobs].sort(compare);
-};
+};   
 
 // One search text per desired role, each followed by the resume's skills and
 // recent job titles so jobs are ranked for this person, not just the role name.
@@ -537,6 +538,10 @@ app.get('/api/jobs/matches', authenticateToken, async (req, res) => {
     res.status(503).json({ error: 'Job matching is unavailable. Make sure ChromaDB is running (npm start).' });
   }
 });
+
+// 12a. SKILLS TO WORK ON (Gemini skill gap analysis): all the code and the
+// assignment's requirements are in skillGap.js
+registerSkillGapRoute(app, authenticateToken);
 
 // ==================== DAILY JOB REFRESH ==================== //
 // While the server runs, it re-fetches the job postings every JOB_REFRESH_HOURS
