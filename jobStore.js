@@ -201,4 +201,4 @@ const jobFacets = async () => {
   };
 };
 
-module.exports = { upsertJobs, removeJobsExcept, countJobs, lastFetchedAt, searchJobs, jobFacets };
+module.exports = { upsertJobs, removeJobsExcept, countJobs, lastFetchedAt, searchJobs, jobFacets, getCollection, embeddingFunction };
